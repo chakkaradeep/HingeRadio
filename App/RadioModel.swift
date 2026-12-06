@@ -81,8 +81,8 @@ import UIKit
     /// Launch with `-HingeRadioMuted YES` to run silently (for testing). Read once.
     @ObservationIgnored private let muted = UserDefaults.standard.bool(forKey: "HingeRadioMuted")
 
-    /// Whether the static and the whistle between stations are silenced (MUTING, as on old hi-fi
-    /// tuners): the radio is on and the volume wheel is in the mute step, the first above OFF.
+    /// Whether the radio is silenced (MUTING): it is on and the volume wheel is in the mute step,
+    /// the first above OFF. The station keeps connecting; nothing is heard until the wheel leaves.
     var muting: Bool { radio.muting }
 
     /// Opens on the saved stations (none at first) where the radio was left.

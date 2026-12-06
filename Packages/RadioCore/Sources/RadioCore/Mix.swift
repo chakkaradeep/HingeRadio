@@ -13,9 +13,10 @@ public struct Mix: Sendable, Equatable {
 }
 
 /// `playing` means the station under the needle is the one making sound.
-/// `muting` silences the static and the whistle; the station itself is unaffected.
+/// `muting` (the volume wheel's mute step) silences everything: the station, the static and the
+/// whistle. The station keeps connecting, so it is heard at once when the wheel leaves the step.
 public func mix(isLive: Bool, playing: Bool, strength: Double, edgeDistance: Double, muting: Bool = false) -> Mix {
-    let live = (isLive && playing) ? strength : 0
+    let live = (isLive && playing && !muting) ? strength : 0
     let whistleGap = 2.25
     let audible = isLive && !muting
     let whistle = (audible && edgeDistance > 0 && edgeDistance < whistleGap)

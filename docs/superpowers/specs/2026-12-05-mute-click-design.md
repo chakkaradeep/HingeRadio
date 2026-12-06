@@ -12,8 +12,8 @@ with haptics strong enough that a person knows by feel that they are there.
 
 - **The mute step.** The first step of the VOLUME wheel above OFF is muting. Turning down: louder
   steps, then the mute step, then the click to OFF. In the mute step the radio is on, the static and
-  the whistle between stations are silent (as `mix(muting: true)` does now), and a station still
-  plays, quietly, at the wheel's low volume. Above the step, the static is back.
+  the whistle between stations are silent, and so is the station: the step is a true mute. Above
+  the step, the sound is back.
 - **Wide.** The step is twice a normal volume step: from the on click (`wheelOnFrom` 0.15) up to
   0.25. There is no soft tick inside it.
 - **Feel going in (from above).** A double knock: two sharp taps at full strength about 70 ms apart
@@ -37,7 +37,7 @@ with haptics strong enough that a person knows by feel that they are there.
 2. MUTING as a key beside the + key: a clear rule, but the folded outer screen has no key row.
 3. POWER tappable too: smaller, but TUNED stays the odd one out.
 
-The owner chose that a station still plays quietly in the step (not all silent).
+At first a station still played quietly in the step. On the phone the owner found that did not feel like muting and asked for it to mute all the time, for consistency: the step now silences the station too.
 
 ## Left to the builder
 

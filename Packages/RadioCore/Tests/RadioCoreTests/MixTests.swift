@@ -45,15 +45,15 @@ private func close(_ value: Double, _ expected: Double, within tolerance: Double
     #expect(close(m.whistle, 0))
 }
 
-@Test func mutingKeepsALockedStation() {
+@Test func mutingSilencesALockedStation() {
     let m = mix(isLive: true, playing: true, strength: 1, edgeDistance: 0, muting: true)
-    #expect(close(m.station, 1))
+    #expect(close(m.station, 0))
     #expect(close(m.staticLevel, 0))
 }
 
-@Test func mutingKeepsTheFadeIn() {
+@Test func mutingSilencesTheFadeIn() {
     let m = mix(isLive: true, playing: true, strength: 0.5, edgeDistance: 0.5, muting: true)
-    #expect(close(m.station, pow(0.5, 1.3)))
+    #expect(close(m.station, 0))
     #expect(close(m.staticLevel, 0))
     #expect(close(m.whistle, 0))
 }

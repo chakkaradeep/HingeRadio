@@ -96,7 +96,7 @@ public struct Radio: Sendable {
 
     public var scale: DialScale { tuner.scale }
     public var powerOn: Bool { wheel >= Self.wheelOnFrom }
-    /// True on the first step above OFF: on, but the static and whistle between stations are held back (a station still plays).
+    /// True on the first step above OFF: on, but silent (no station, no static, no whistle).
     public var muting: Bool { powerOn && wheel < Self.muteStepTop }
     /// 0 when off; 0.2 at `wheelOnFrom` rising linearly to 1 at the top of the wheel.
     public var loudness: Double {

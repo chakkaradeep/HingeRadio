@@ -48,7 +48,7 @@ struct LampLight: View {
 
 /// The three lamps with their printed names: POWER, red while the radio is on, TUNED, green while
 /// a station is playing and pulsing dimly green while it tunes in, and MUTING, amber while the
-/// static is silenced (the volume wheel is in its mute step, with the radio on). All three are
+/// radio is silenced (the volume wheel is in its mute step, with the radio on). All three are
 /// lights only. VoiceOver reads "Power, on/off", "Tuned, <station>", "Tuning in, <station>" or
 /// "Not tuned", and "Muting, on/off".
 struct Lamps: View {
