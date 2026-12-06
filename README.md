@@ -200,6 +200,32 @@ Any other key (a misspelling, say) prints a warning naming the file, the key and
 
 At the end of `build`, the hosts of the plain-`http://` streams are compared with the hosts the app allows (see "Stations on plain http"). If they differ, it prints which hosts to add to or remove from `project.yml`.
 
+## The station directory
+
+The directory is a web page for people who cannot find a station in the app: "Need help finding a station?" in the app links to it. You search by call sign, town or state, and each station links to its own website, where the station's listening page is. It is in `site/` (`index.html`, `style.css`, `app.js` and the data in `stations.json`). It plays nothing. The page only loads its own `stations.json`.
+
+It lists a US FM station only if it has an official website. It never lists a streaming company, a directory, a social media page, a site on the same host as the station's stream, or an iHeart player page (`/live/`). A Google redirect is unwrapped to the real site. A station with no website that passes these rules is left out, and so is any station that Radio Browser does not name. The current build keeps 1,602 stations. Radio Browser names only about 2,300 FCC stations, so many licensed stations are not listed. The corrections file can add a station's website by hand.
+
+Where the data comes from: the FCC's list of licensed FM and low-power FM stations gives each call sign, frequency, town and state. Radio Browser gives each station's website. A station is matched by its call sign, and by its state or its frequency.
+
+To rebuild it (needs the internet; standard library only):
+
+```
+python3 tools/build_directory.py fetch     # download the FCC list and Radio Browser's US stations into tools/cache/
+python3 tools/build_directory.py build     # match them and write site/stations.json
+```
+
+`tools/cache/` is not committed. The FCC currently answers the download with HTTP 403. When that happens, `fetch` warns, keeps the FCC list already in `tools/cache/fcc-all.txt` and carries on; with no cached list it stops. The current build used an FCC list downloaded by hand on 2026-12-05 and saved as `tools/cache/fcc-all.txt`.
+
+Corrections are in `tools/directory-corrections.json`, one entry per call sign. All keys are optional:
+
+- `website`: use this address. It goes through the same rules as any other.
+- `listsLinks`: the site lists links to other players. The page says so beside the link.
+- `exclude`: leave this station out.
+- `note`: free text for the next person. The build ignores it.
+
+It is published with GitHub Pages by `.github/workflows/pages.yml`. Nothing is built there: the committed `site/` is published as it is, whenever `site/` changes on `main` (or when the workflow is run by hand). The owner sets Settings, Pages, Source to "GitHub Actions" once. The address is `https://<owner>.github.io/HingeRadio/`.
+
 ## HERE: the stations around the phone
 
 HERE is the first position on the band switch, marked with the location arrow and set apart from SEA, NYC, CHI and LA by a printed rule. Choosing it finds the FM stations licensed around the phone that also stream, at most 16, and puts them on the dial as a city's stations are. The dial's name becomes the nearest town, printed in the header after the muted location arrow ("➤ SEATTLE", and "➤ HERE" until the town is known; VoiceOver reads "Here, Seattle"); a long name shrinks to fit rather than run into the badge. While it looks, the line under the name says "Finding stations…" and the needle sweeps up the dial, each station's dot appearing as it is confirmed (with Reduce Motion the dots appear without the sweep). When it ends, the needle eases onto a station and it plays. The other four bands work in each case. It covers the US only, because the list of stations is the FCC's.
@@ -277,10 +303,10 @@ After the review fixes (same day): the header on HERE reads a small HERE before 
 
 ```
 swift test --package-path Packages/RadioCore          # 351 tests
-python3 -m unittest discover -s tools                 # 19 tests
+python3 -m unittest discover -s tools                 # 36 tests
 ```
 
-On 2026-11-22, on commit `8987edd`, the Swift suite passed 74 of 74 and the Python suite 19 of 19. After the review fixes the same day, the Swift suite passed 81 of 81 and the Python suite 19 of 19. With the pocket radio face, the Swift suite passed 85 of 85 and the Python suite 19 of 19. With the smooth needle, ticks and lamps, the Swift suite passed 95 of 95 and the Python suite 19 of 19; after the review fixes that followed, 110 of 110 and 19 of 19. With the side wheels on the standby faces, 110 of 110 and 19 of 19 (no new tests: the change is in the app's views, and the gearing constant carries no rule for RadioCore); after the review fixes, with five tests for where a slow release eases to, 115 of 115 and 19 of 19. With the quick fixes and background audio (2026-11-25), the Swift suite passed 338 of 338 and the Python suite 19 of 19. After the final review's fixes, 343 of 343 and 19 of 19. One of the Python tests checks that the plain-http hosts in `Stations.json` and the ones `App/Info.plist` allows are the same set.
+On 2026-11-22, on commit `8987edd`, the Swift suite passed 74 of 74 and the Python suite 19 of 19. After the review fixes the same day, the Swift suite passed 81 of 81 and the Python suite 19 of 19. With the pocket radio face, the Swift suite passed 85 of 85 and the Python suite 19 of 19. With the smooth needle, ticks and lamps, the Swift suite passed 95 of 95 and the Python suite 19 of 19; after the review fixes that followed, 110 of 110 and 19 of 19. With the side wheels on the standby faces, 110 of 110 and 19 of 19 (no new tests: the change is in the app's views, and the gearing constant carries no rule for RadioCore); after the review fixes, with five tests for where a slow release eases to, 115 of 115 and 19 of 19. With the quick fixes and background audio (2026-11-25), the Swift suite passed 338 of 338 and the Python suite 19 of 19. After the final review's fixes, 343 of 343 and 19 of 19. With the station directory (2026-12-05), the Python suite passed 36 of 36: 19 for `build_stations.py` and 17 for `build_directory.py`. One of the Python tests checks that the plain-http hosts in `Stations.json` and the ones `App/Info.plist` allows are the same set.
 
 ## Side wheels on the standby faces (2026-11-22)
 
