@@ -171,7 +171,8 @@ struct FlatView: View {
     }
 
     private func lamps(em: CGFloat) -> some View {
-        LampPair(powerOn: model.radio.powerOn, display: model.display, lampSize: 0.42 * em, glow: 0.3 * em,
+        Lamps(powerOn: model.radio.powerOn, display: model.display, muting: model.muting,
+               toggleMuting: model.toggleMuting, lampSize: 0.42 * em, glow: 0.3 * em,
                  labelSize: Face.printed(em: em), spacing: 0.7 * em)
             .frame(height: 0.74 * em * 1.2)
     }

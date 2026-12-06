@@ -175,7 +175,7 @@ struct StandbyView: View {
             .allowsHitTesting(folded && model.radio.powerOn)
     }
 
-    /// The line under the name, then the two lamps on a line of their own.
+    /// The line under the name, then the three lamps on a line of their own.
     private func subtitleAndLamp(_ metrics: Metrics) -> some View {
         VStack(alignment: .leading, spacing: metrics.gap) {
             Text(model.display.subtitle.isEmpty ? " " : model.display.subtitle)
@@ -184,7 +184,8 @@ struct StandbyView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityHidden(model.display.subtitle.isEmpty)
-            let lamps = LampPair(powerOn: model.radio.powerOn, display: model.display, lampSize: metrics.lamp,
+            let lamps = Lamps(powerOn: model.radio.powerOn, display: model.display, muting: model.muting,
+                        toggleMuting: model.toggleMuting, lampSize: metrics.lamp,
                                  glow: 0.6 * metrics.lamp, labelSize: max(13, 0.8 * metrics.unit),
                                  spacing: 1.4 * metrics.lamp)
             // The dots beside the lamps where they fit, else on a line under them.

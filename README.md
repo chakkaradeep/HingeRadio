@@ -140,6 +140,8 @@ Each control ticks or clicks like a mechanical one, with a small sound and a mat
 
 Running silently (below) silences these sounds too; the taps you feel still happen.
 
+MUTING is a third lamp, after POWER and TUNED. Lit, it silences the static and the tuning whistle between stations, as the muting switch on an old hi-fi tuner did. Stations still fade in as you tune to them, and the wheel ticks and the lock click stay. The lamp is amber. Tap the lamp or its name to switch it; it works with the radio off too. The name is in dark ink while muting is on, and grey while it is off; the lamp itself lights only while the radio is on. The setting is remembered and starts off.
+
 With the radio off, the tick and static engine and the audio session rest 2 seconds after the last tick, click or touch. They wake on the next touch of a wheel or the preset row, or on power-on. The first tick after a wake can come a few milliseconds late or be lost. The player is checked every 0.1 second only while a station is wanted or playing.
 
 ### Lock screen and Control Center
@@ -158,7 +160,7 @@ With VoiceOver: "Volume" is adjustable in steps of a tenth (from off, one step u
 
 ### Book, tent and shut: standby
 
-The same face on all three. It is made to be read from across a room, with the station name and the frequency as the two biggest things on it. Under the name are the same POWER and TUNED lamps as in flex; switched off, the name is empty, and so is the line under it. With no stations the name's place holds a small printed "NO STATIONS YET", in the lettering of the plate's labels, and the line under it reads "Open the radio to add one". The frequency is the locked station's own; between stations it is the one under the needle. It keeps one size while you tune (it is sized for five figures, so it does not jump at 100 MHz). MHz sits beside the figures on their baseline, as in flex; where the frequency's column is narrow, as in book, the figures are a little smaller to leave it room. On the outer screen the speaker grille is a band above the frequency, either way up.
+The same face on all three. It is made to be read from across a room, with the station name and the frequency as the two biggest things on it. Under the name are the same POWER, TUNED and MUTING lamps as in flex; switched off, the name is empty, and so is the line under it. With no stations the name's place holds a small printed "NO STATIONS YET", in the lettering of the plate's labels, and the line under it reads "Open the radio to add one". The frequency is the locked station's own; between stations it is the one under the needle. It keeps one size while you tune (it is sized for five figures, so it does not jump at 100 MHz). MHz sits beside the figures on their baseline, as in flex; where the frequency's column is narrow, as in book, the figures are a little smaller to leave it room. On the outer screen the speaker grille is a band above the frequency, either way up.
 
 At the right edge are the same two wheels as in flex, with the same names, printed scales, ticks, clicks and VoiceOver actions: volume above, tuning below. Volume is also power: roll it up past the click or tap it to switch on, roll it down past the click or tap it again to switch off. Tuning works as in flex, including a tap on its upper or lower half to step a station, and a thumb movement tunes the same amount as in flex; on a taller wheel one wheel height just covers more of the band. In book the wheels sit at the right edge of the right panel, with the frequency to their left; the station name, the frequency and the word VOLUME start on one line across the fold, and the tuning wheel is 300 pt tall. The outer screen's camera sits in one corner, and which corner depends on the way up, so there the wheels keep a thumb's width clear of it: they stay about 104 pt in from each end of the long side, where the text keeps 80 pt. You cannot add or remove a station here, or tap a preset. Put the phone in flex to do that.
 
@@ -168,7 +170,7 @@ Closing the phone keeps the radio playing and shows the standby face on the oute
 
 ### Flat
 
-Flat shows the tall dial: a dial that runs across the fold, with each station's call sign beside its dot (a name too long for the glass is printed smaller, and past that cut short with "…"). Upright, the dial is on the left with 88 at the bottom (`docs/check/81-empty-flat.png` is the empty one). On its side, the dial runs along the top with 88 on the left. The same side wheels sit at the edge, so you tune with the wheel, and the station's name, frequency and lamps are beside the dial, with the preset row and the Add key under them.
+Flat shows the tall dial: a dial that runs across the fold, with each station's call sign beside its dot (a name too long for the glass is printed smaller, and past that cut short with "…"). Upright, the dial is on the left with 88 at the bottom (`docs/check/81-empty-flat.png` is the empty one). On its side, the dial runs along the top with 88 on the left. The same side wheels sit at the edge, so you tune with the wheel, and the station's name, frequency and lamps are beside the dial, with the preset row and the Add key under them. The lamps are the same three as in flex, MUTING included.
 
 When the names need more room than the glass has, the dial is a tape. It slides under a needle held on the fold, stops at either end so the needle can reach 88 and 108, and fades at the edges where it goes on. If the names fit, the tape stands still and the needle moves. A station that is off the air is faded and struck through, as on the half-open dial. A long press on the badge opens the About card. (`docs/check/70-flat-up.png`, `71-flat-side.png` and `72-flat-side-off.png` show the tall dial with city stations that earlier builds bundled; the dial itself is unchanged.)
 
@@ -235,10 +237,10 @@ Where to look for a stream, for people who cannot find one, is next.
 ## Tests
 
 ```
-swift test --package-path Packages/RadioCore          # 227 tests
+swift test --package-path Packages/RadioCore          # 231 tests
 ```
 
-On 2026-12-05, on the add-a-station branch, the Swift suite passed 227 of 227. There is no Python suite any more: its tests were all for the directory site's builder, which is gone (see the note of that date below), and `build_stations.py` went before it. `tools/build_badge.py`, which draws the badge, has no tests. The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), the tap on the folded face's name (the next station, round the ends, nowhere with one station or none), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
+On 2026-12-05, on the add-a-station branch, the Swift suite passed 227 of 227. With the four muting tests in `MixTests` the suite is 231. There is no Python suite any more: its tests were all for the directory site's builder, which is gone (see the note of that date below), and `build_stations.py` went before it. `tools/build_badge.py`, which draws the badge, has no tests. The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), the tap on the folded face's name (the next station, round the ends, nowhere with one station or none), muting (the static and the whistle silent, the station still heard), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
 
 
 The dated sections that follow, up to "What was checked in the earlier acceptance passes", are a record of past checks. They describe earlier builds that had bundled city bands (and, later, HERE). The band switch, the cities, HERE and the plain-http allowance they mention are gone. Their text is left as it was.
@@ -437,6 +439,10 @@ The earlier directory site is gone: `site/`, its builder `tools/build_directory.
 Then a quick way to change station with the phone shut:
 
 - First built as a sideways swipe on the standby face, with dots beside the lamps. The owner asked instead for a tap on the station name, folded shut only: a simple hidden gesture. The swipe is gone; the dots stay, on the folded face only. Seen on the simulator with KEXP 90.3 and Radiomast Test 97.9. On the outer screen (678x466), switched off, a tap on the blank name did nothing. Switched on, a tap on "Radiomast Test" went round to KEXP (the first dot orange) and a tap on "KEXP" went to Radiomast Test (the second dot orange); a sideways swipe did nothing. In book a tap on the name did nothing, and there were no dots. Not yet tried by hand on the phone.
+
+Then a way to quiet the static while searching:
+
+- The owner asked for it, and a MUTING lamp was added after POWER and TUNED on every face. It is not yet checked on the simulator or the phone.
 
 
 ## What has not been verified

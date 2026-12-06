@@ -94,7 +94,7 @@ struct DialView: View {
                 }
                 .opacity(on && model.radio.hasStations ? 1 : 0.35)
                 .accessibilityElement(children: .combine)
-                LampPair(powerOn: on, display: display, lampSize: 0.42 * em, glow: 0.3 * em,
+                Lamps(powerOn: on, display: display, muting: model.muting, toggleMuting: model.toggleMuting, lampSize: 0.42 * em, glow: 0.3 * em,
                          labelSize: printed, spacing: 0.7 * em)
                     .frame(height: 0.74 * em * 1.2)
             }

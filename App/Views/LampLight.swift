@@ -46,12 +46,16 @@ struct LampLight: View {
     }
 }
 
-/// The two lamps with their printed names: POWER, red while the radio is on, and TUNED, green while
-/// a station is playing and pulsing dimly green while it tunes in. VoiceOver reads "Power, on/off"
-/// and "Tuned, <station>", "Tuning in, <station>" or "Not tuned".
-struct LampPair: View {
+/// The three lamps with their printed names: POWER, red while the radio is on, TUNED, green while
+/// a station is playing and pulsing dimly green while it tunes in, and MUTING, amber while the
+/// static is silenced and the radio is on. MUTING is also a button: a tap on its light or its name
+/// switches it, with the radio on or off. VoiceOver reads "Power, on/off", "Tuned, <station>",
+/// "Tuning in, <station>" or "Not tuned", and "Muting, on/off" as a button.
+struct Lamps: View {
     let powerOn: Bool
     let display: Display
+    let muting: Bool
+    let toggleMuting: () -> Void
     let lampSize: CGFloat
     let glow: CGFloat
     let labelSize: CGFloat
@@ -72,10 +76,30 @@ struct LampPair: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(tunedLabel)
                 .accessibilityValue(display.lamp == .off ? "" : display.title)
+
+            Button(action: toggleMuting) {
+                // The label is printed in ink whenever muting is on, even with the radio off.
+                lamp(name: "MUTING", lit: muting) {
+                    LampLight(color: Face.lampAmber, level: muting && powerOn ? 1 : 0, size: lampSize, glow: glow)
+                }
+                // A tap area of at least 44 pt, grown out and then taken back so the row keeps its size.
+                .padding(.vertical, tapPadding)
+                .contentShape(Rectangle())
+                .padding(.vertical, -tapPadding)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Muting")
+            .accessibilityValue(muting ? "on" : "off")
+            .accessibilityAddTraits(.isButton)
         }
         .animation(.easeOut(duration: 0.18), value: powerOn)
+        .animation(.easeOut(duration: 0.18), value: muting)
         .animation(.easeOut(duration: 0.25), value: display.lamp)
     }
+
+    /// What each side of the MUTING lamp grows by to reach 44 pt tall; its width is past 44 already.
+    private var tapPadding: CGFloat { max(0, (44 - min(lampSize, labelSize * 1.2)) / 2) }
 
     private var tunedLabel: String {
         switch display.lamp {
