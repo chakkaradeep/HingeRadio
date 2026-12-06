@@ -59,7 +59,8 @@ struct DialView: View {
     // MARK: - Window
 
     /// Two rows that share no column width. Row one: the station name, then the frequency.
-    /// Row two: the line under the name, then the three lamps. So the name competes only with the
+    /// Row two: the line under the name, then the three lamps. VoiceOver reads the name, the line,
+    /// the frequency, then the lamps. So the name competes only with the
     /// frequency, however wide the lamps are. Switched off, the name and the line are empty (the
     /// unlit power lamp says it), and with no stations too (the glass says so), and keep their
     /// height so nothing moves. With no stations the frequency is dimmed as when off.
@@ -78,6 +79,7 @@ struct DialView: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(title.isEmpty)
+                    .accessibilitySortPriority(4)
                 HStack(alignment: .firstTextBaseline, spacing: 0.25 * em) {
                     Text(String(format: "%.1f", model.radio.tuning.frequency))
                         .font(.system(size: 1.25 * em, weight: .medium))
@@ -90,6 +92,7 @@ struct DialView: View {
                 .fixedSize()
                 .opacity(on && model.radio.hasStations ? 1 : 0.35)
                 .accessibilityElement(children: .combine)
+                .accessibilitySortPriority(2)
             }
             HStack(spacing: 0.8 * em) {
                 Text(subtitle.isEmpty ? " " : subtitle)
@@ -99,9 +102,13 @@ struct DialView: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(subtitle.isEmpty)
+                    .accessibilitySortPriority(3)
                 Lamps(powerOn: on, display: display, muting: model.muting, toggleMuting: model.toggleMuting,
                       lampSize: 0.42 * em, glow: 0.3 * em, labelSize: printed, spacing: 0.7 * em)
                     .frame(height: 0.74 * em * 1.2)
+                    // The lamps are offered their full width first; the line under the name gives way.
+                    .layoutPriority(1)
+                    .accessibilitySortPriority(1)
             }
         }
         .accessibilityElement(children: .contain)
