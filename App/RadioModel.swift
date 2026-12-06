@@ -15,6 +15,10 @@ import UIKit
     /// The person's stations: the presets in the order added, the dial by frequency. Every change
     /// is saved (`store`) and given to the radio (`Radio.setStations`).
     private(set) var stations: StationList
+    /// The preset a glide is taking the needle to (`play(callSign:animated:)`), nil otherwise. While
+    /// it is set, the stations passed on the way neither lock-click nor reach the lock screen, and
+    /// the preset row's knob already sits on it.
+    private(set) var landingCallSign: String?
     /// What the station player last reported. Views never read it: they get `display`, which
     /// goes through `audiblePlayback` like the sound mix does.
     private var reportedPlayback: Playback = .idle {
@@ -110,9 +114,11 @@ import UIKit
     /// Steps the tuning to `target` along an ease-out over `duration` seconds, one step per screen
     /// frame, locking and clicking on each station it passes. A new touch or a change to the
     /// stations stops it where it is. A `quiet` glide (a settle) passes ridges without ticking.
-    func glide(toPosition target: Double, duration: Double = 0.35, quiet: Bool = false) {
+    /// A glide `landing` on a preset clicks only on that preset's lock (`landingCallSign`).
+    func glide(toPosition target: Double, duration: Double = 0.35, quiet: Bool = false, landing: String? = nil) {
         guard !target.isNaN else { return }
         stopGlide()
+        landingCallSign = landing
         let from = radio.position
         let to = min(1, max(0, target))
         let start = CACurrentMediaTime()
@@ -120,7 +126,10 @@ import UIKit
             let t = min(1, max(0, (now - start) / duration))
             let eased = 1 - pow(1 - t, 3)
             self?.step(toPosition: from + (to - from) * eased, quiet: quiet)
-            if t >= 1 { self?.rememberDial() }                 // the needle has come to rest
+            if t >= 1 {                                         // the needle has come to rest
+                self?.landed()
+                self?.rememberDial()
+            }
             return t < 1
         }
     }
@@ -271,13 +280,14 @@ import UIKit
         change(to: next)
     }
 
-    /// Tunes to the preset with `callSign`: a quiet glide (no ticks on the way), or a jump when
-    /// `animated` is false. Nothing when it is not on the dial. The power is left as it is.
+    /// Tunes to the preset with `callSign`: a quiet glide (no ticks on the way, and one lock click,
+    /// on landing), or a jump when `animated` is false. Nothing when it is not on the dial. The
+    /// power is left as it is.
     func play(callSign: String, animated: Bool) {
         guard let target = radio.scale.marks.first(where: { $0.station.callSign == callSign })?.position
         else { return }
         if animated {
-            glide(toPosition: target, quiet: true)
+            glide(toPosition: target, quiet: true, landing: callSign)
         } else {
             tune(toPosition: target)
             rememberDial()
@@ -408,21 +418,36 @@ import UIKit
 
     private func stopGlide() {
         frames.stop()
+        landed()
+    }
+
+    /// A preset glide is over, landed or cut short: locks click again, and the lock screen shows
+    /// where the needle is.
+    private func landed() {
+        guard landingCallSign != nil else { return }
+        landingCallSign = nil
+        updateNowPlaying()
     }
 
     /// Going live, the session and the engine have already started (`assign`), so the on click
     /// is not cut.
     private func radioChanged(from old: Radio) {
-        if let feel = RadioCore.feel(from: old, to: radio), !(quietTicks && feel.isTick) {
+        if let feel = RadioCore.feel(from: old, to: radio), !(quietTicks && feel.isTick), !passing(feel) {
             play(feel)
         }
         updateSound()
-        updateNowPlaying()
+        if landingCallSign == nil { updateNowPlaying() }        // else when the glide lands
         if old.isLive, !radio.isLive, !radio.isSuspended { returnToAmbient() }
         if radio.isSuspended, !old.isSuspended { restNow() }
     }
 
     // MARK: - Feel
+
+    /// A lock on a station a preset glide only passes on its way.
+    private func passing(_ feel: Feel) -> Bool {
+        guard let landingCallSign, case .lockClick(let callSign) = feel else { return false }
+        return callSign != landingCallSign
+    }
 
     /// Plays one feel (decided by `RadioCore.feel`) and its haptic. A tick within `tickInterval`
     /// of the last tick, click or stop is dropped, so a fast roll is a ratchet and a click is never

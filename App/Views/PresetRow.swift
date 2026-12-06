@@ -18,9 +18,6 @@ struct PresetRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The station a long press (or VoiceOver's action) offers to remove.
     @State private var removing: Station?
-    /// The station last tapped: the knob goes straight to it, without stopping on the stations
-    /// the needle passes on the way. Forgotten once the glide is over (`Self.glideTime`).
-    @State private var tapped: String?
     /// The position the scroll view keeps in sight.
     @State private var inSight: String?
 
@@ -33,10 +30,6 @@ struct PresetRow: View {
     /// The narrowest a position gets before the row scrolls: a touch target, and room for a call
     /// sign at the printed size.
     private static func narrowest(em: CGFloat) -> CGFloat { max(44, 4 * Face.printed(em: em)) }
-
-    /// Longer than the preset glide (0.35 s), so the knob does not hop to a station passed on the
-    /// way before the needle lands.
-    private static let glideTime = Duration.milliseconds(600)
 
     var body: some View {
         Group {
@@ -61,10 +54,13 @@ struct PresetRow: View {
 
     // MARK: - Positions
 
-    /// Where the knob is: the station last tapped while its glide runs, else the locked station.
+    /// Where the knob is: the preset a glide is landing on (so it goes straight there, without
+    /// stopping on the stations the needle passes), else the locked station.
     private var knob: String? {
         let presets = model.stations.presets
-        if let tapped, presets.contains(where: { $0.callSign == tapped }) { return tapped }
+        if let landing = model.landingCallSign, presets.contains(where: { $0.callSign == landing }) {
+            return landing
+        }
         guard let locked = model.radio.lockToShow?.callSign,
               presets.contains(where: { $0.callSign == locked }) else { return nil }
         return locked
@@ -112,12 +108,6 @@ struct PresetRow: View {
         .onChange(of: knob) { _, knob in
             guard let knob else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { inSight = knob }
-        }
-        .task(id: tapped) {
-            guard tapped != nil else { return }
-            // A newer tap cancels this wait; it must not forget the newer tap.
-            do { try await Task.sleep(for: Self.glideTime) } catch { return }
-            tapped = nil
         }
         .accessibilityRepresentation {
             Picker("Station", selection: Binding(get: { knob }, set: { callSign in
@@ -179,7 +169,6 @@ struct PresetRow: View {
     }
 
     private func play(_ callSign: String) {
-        tapped = callSign
         model.wake()
         model.play(callSign: callSign, animated: !reduceMotion)
     }
