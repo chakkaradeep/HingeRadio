@@ -559,3 +559,12 @@ private let trio = [station("KAAA", 90.0), station("KBBB", 95.0), station("KCCC"
     let radio = Radio(stations: [])
     #expect(radio.switchTarget(up: true) == nil)
 }
+
+@Test func mutingIsTheFirstStepAboveOff() {
+    var radio = Radio(stations: stations)
+    radio.setWheel(0.14); #expect(!radio.muting)
+    radio.setWheel(0.15); #expect(radio.muting)
+    radio.setWheel(0.249); #expect(radio.muting)
+    radio.setWheel(0.25); #expect(!radio.muting)
+    radio.setWheel(1); #expect(!radio.muting)
+}

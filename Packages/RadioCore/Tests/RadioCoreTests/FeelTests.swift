@@ -100,3 +100,32 @@ private func changed(_ radio: Radio, _ change: (inout Radio) -> Void) -> Feel? {
     #expect(changed(radio) { $0.setWheel(0.56) } == .volumeTick)
     #expect(changed(radio) { $0.setWheel(0.52) } == nil)
 }
+
+@Test func muteInOnTheWayDown() {
+    var radio = Radio(stations: stations)
+    radio.setWheel(0.6)
+    #expect(changed(radio) { $0.setWheel(0.2) } == .muteIn)
+}
+
+@Test func muteOutOnTheWayUp() {
+    var radio = Radio(stations: stations)
+    radio.setWheel(0.2)
+    #expect(changed(radio) { $0.setWheel(0.3) } == .muteOut)
+}
+
+@Test func switchingOnIntoTheMuteStepIsAPowerClick() {
+    let radio = Radio(stations: stations)
+    #expect(changed(radio) { $0.setWheel(0.2) } == .powerClick)
+}
+
+@Test func switchingOffFromTheMuteStepIsAPowerClick() {
+    var radio = Radio(stations: stations)
+    radio.setWheel(0.2)
+    #expect(changed(radio) { $0.setWheel(0.1) } == .powerClick)
+}
+
+@Test func noTickInsideTheMuteStep() {
+    var radio = Radio(stations: stations)
+    radio.setWheel(0.16)
+    #expect(changed(radio) { $0.setWheel(0.21) } == nil)
+}

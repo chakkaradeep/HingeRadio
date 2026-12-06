@@ -39,6 +39,8 @@ public struct Radio: Sendable {
     public static let tuningRidge = 1.0 / 160
     /// One soft step of the volume wheel.
     public static let volumeRidge = 0.05
+    /// Where the mute step ends: the first step above OFF, from `wheelOnFrom` up to here.
+    public static let muteStepTop = 0.25
     /// The side volume wheel, 0...1: off below `wheelOnFrom`.
     public private(set) var wheel = 0.0
     public private(set) var pose: Pose = .flex
@@ -94,6 +96,8 @@ public struct Radio: Sendable {
 
     public var scale: DialScale { tuner.scale }
     public var powerOn: Bool { wheel >= Self.wheelOnFrom }
+    /// True on the first step above OFF: on, but the sound is held back.
+    public var muting: Bool { powerOn && wheel < Self.muteStepTop }
     /// 0 when off; 0.2 at `wheelOnFrom` rising linearly to 1 at the top of the wheel.
     public var loudness: Double {
         guard powerOn else { return 0 }
