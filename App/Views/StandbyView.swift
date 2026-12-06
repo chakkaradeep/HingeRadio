@@ -187,7 +187,7 @@ struct StandbyView: View {
                 .minimumScaleFactor(0.7)
                 .accessibilityHidden(model.display.subtitle.isEmpty)
             let lamps = Lamps(powerOn: model.radio.powerOn, display: model.display, muting: model.muting,
-                        toggleMuting: model.toggleMuting, lampSize: metrics.lamp,
+                        lampSize: metrics.lamp,
                                  glow: 0.6 * metrics.lamp, labelSize: max(13, 0.8 * metrics.unit),
                                  spacing: 1.4 * metrics.lamp)
             // The dots beside the lamps where they fit, else on a line under them.

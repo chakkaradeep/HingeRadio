@@ -41,6 +41,8 @@ import UIKit
     @ObservationIgnored private let feelLog = Logger(subsystem: "HingeRadio", category: "feel")
     @ObservationIgnored private let tickHaptic = UIImpactFeedbackGenerator(style: .light)
     @ObservationIgnored private let clickHaptic = UIImpactFeedbackGenerator(style: .rigid)
+    /// The knocks of the mute step.
+    @ObservationIgnored private let knock = Knock()
     @ObservationIgnored private let stopHaptic = UIImpactFeedbackGenerator(style: .medium)
     @ObservationIgnored private var lastTick = ContinuousClock.now - .seconds(1)
     /// True while a settle moves the needle: the detent pulls in without ticking.
@@ -80,19 +82,19 @@ import UIKit
     @ObservationIgnored private let muted = UserDefaults.standard.bool(forKey: "HingeRadioMuted")
 
     /// Whether the static and the whistle between stations are silenced (MUTING, as on old hi-fi
-    /// tuners). Kept in the app's defaults; changed only by `toggleMuting()`.
-    private(set) var muting: Bool
+    /// tuners): the radio is on and the volume wheel is in the mute step, the first above OFF.
+    var muting: Bool { radio.muting }
 
     /// Opens on the saved stations (none at first) where the radio was left.
     init(store: StationStore = StationStore()) {
         let stations = store.load()
         let memory = StationMemory()
         memory.forgetOldBand()
+        memory.forgetOldMuting()
         radio = Radio(stations: stations.dial, station: memory.station, position: memory.position)
         self.stations = stations
         self.store = store
         self.memory = memory
-        muting = memory.muting
         lastRemembered = radio.remembered
         log.notice("OPEN \(stations.presets.count) stations \(self.radio.position, format: .fixed(precision: 3))")
         player.onPlayback = { [weak self] in self?.reportedPlayback = $0 }
@@ -372,6 +374,7 @@ import UIKit
     /// or a feel, unless something sounded within `engineRestDelay`.
     private func becameActive() {
         for haptic in [tickHaptic, clickHaptic, stopHaptic] { haptic.prepare() }
+        knock.prepare()
         wasInBackground = false
         if !radio.isLive {                              // going live already started the engine
             if engineMayRest(isLive: false, lastSound: lastSound, now: Self.uptime) {
@@ -393,14 +396,6 @@ import UIKit
         memory.keep(remembered)
         lastRemembered = remembered
         log.notice("REMEMBER \(remembered.station ?? "static", privacy: .public) \(remembered.position, format: .fixed(precision: 3))")
-    }
-
-    /// Flips MUTING, keeps it for next time and applies it to the sound at once.
-    func toggleMuting() {
-        muting.toggle()
-        memory.keepMuting(muting)
-        log.notice("MUTING \(self.muting ? "on" : "off", privacy: .public)")
-        updateSound()
     }
 
     private func step(toPosition position: Double, quiet: Bool = false) {
@@ -464,6 +459,7 @@ import UIKit
         if let feel = RadioCore.feel(from: old, to: radio), !(quietTicks && feel.isTick), !passing(feel) {
             play(feel)
         }
+        if old.muting != radio.muting { log.notice("MUTING \(self.radio.muting ? "on" : "off", privacy: .public)") }
         updateSound()
         if landingCallSign == nil { updateNowPlaying() }        // else when the glide lands
         if old.isLive, !radio.isLive, !radio.isSuspended { returnToAmbient() }
@@ -490,6 +486,8 @@ import UIKit
         case .volumeStop: "stop volume"
         case .tuningTick: "tick tuning"
         case .volumeTick: "tick volume"
+        case .muteIn: "knock mute in"
+        case .muteOut: "knock mute out"
         }
         switch feel {
         case .tuningTick, .volumeTick:
@@ -505,6 +503,20 @@ import UIKit
             sound { $0.tick(level: 1.8) }
             stopHaptic.impactOccurred(intensity: 0.9)
             stopHaptic.prepare()
+            feelLog.notice("FEEL \(name, privacy: .public)")
+        case .muteIn:
+            lastTick = now
+            sound { $0.click() }
+            Task { [weak self] in                       // the second click of the double
+                try? await Task.sleep(for: .seconds(Knock.gap))
+                self?.sound { $0.click() }
+            }
+            knock.double()
+            feelLog.notice("FEEL \(name, privacy: .public)")
+        case .muteOut:
+            lastTick = now
+            sound { $0.tick(level: 1.8) }
+            knock.single()
             feelLog.notice("FEEL \(name, privacy: .public)")
         case .powerClick, .lockClick:
             lastTick = now

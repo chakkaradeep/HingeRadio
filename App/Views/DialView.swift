@@ -103,7 +103,7 @@ struct DialView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityHidden(subtitle.isEmpty)
                     .accessibilitySortPriority(3)
-                Lamps(powerOn: on, display: display, muting: model.muting, toggleMuting: model.toggleMuting,
+                Lamps(powerOn: on, display: display, muting: model.muting,
                       lampSize: 0.42 * em, glow: 0.3 * em, labelSize: printed, spacing: 0.7 * em)
                     .frame(height: 0.74 * em * 1.2)
                     // The lamps are offered their full width first; the line under the name gives way.
