@@ -202,7 +202,7 @@ public struct Radio: Sendable {
         return up ? nextMark(above: from, marks: marks) : nextMark(below: from, marks: marks)
     }
 
-    /// Where a swipe on the standby face goes: the next station up or down the band, as
+    /// Where a tap on the folded standby face's name goes (up): the next station up or down the band, as
     /// `stepTarget`, but going round the ends: past the highest station, the lowest, and past the
     /// lowest, the highest. Nil with no stations, or with one station that the needle is already on.
     public func switchTarget(up: Bool) -> Double? {

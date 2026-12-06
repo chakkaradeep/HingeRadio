@@ -8,10 +8,10 @@ import RadioCore
 /// empty; the badge, low on the face, and the speaker grille stay. `twoPanels` splits them left
 /// and right of a vertical fold, the wheels on the right.
 ///
-/// A sideways swipe anywhere on the face but the wheels changes station: left to the next one up
-/// the band, right to the next one down, going round the ends (`RadioModel.switchStation`). Beside
-/// the lamps, a dot per station in dial order shows where the needle is among them, the locked
-/// one in the needle's orange.
+/// Folded shut (`folded`), a tap on the station name goes to the next station up the band, round
+/// from the last to the first (`RadioModel.switchStation`): a hidden shortcut, with nothing drawn
+/// to show it. Beside the lamps, a dot per station in dial order shows which one is playing, in
+/// the needle's orange. In book and tent the name does nothing and there are no dots.
 ///
 /// Sizes come from the screen's short side, so the name and the frequency stay the two biggest
 /// things and read from across a room. It lays itself out from the size it is given, so the outer
@@ -19,6 +19,8 @@ import RadioCore
 struct StandbyView: View {
     let model: RadioModel
     let twoPanels: Bool
+    /// Folded shut, on the outer screen: a tap on the name changes station, and the dots show.
+    var folded = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -98,18 +100,6 @@ struct StandbyView: View {
             }
         }
         .foregroundStyle(Face.ink)
-        // The wheels' own drags come first: a swipe that starts on a wheel rolls it.
-        .contentShape(Rectangle())
-        .gesture(swipe)
-    }
-
-    /// Sideways, at least 50 pt and mostly across, to the next station that way.
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 24).onEnded { value in
-            let across = value.translation.width, down = value.translation.height
-            guard abs(across) >= 50, abs(across) > 1.5 * abs(down) else { return }
-            model.switchStation(up: across < 0, animated: !reduceMotion)
-        }
     }
 
     /// The book face's tuning wheel: a little taller than flex's, not the panel's full height.
@@ -178,6 +168,11 @@ struct StandbyView: View {
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(model.display.title.isEmpty)
+            // Folded and playing, a tap anywhere along the name's line goes to the next station.
+            // Switched off the name is blank, so there is nothing to tap.
+            .contentShape(Rectangle())
+            .onTapGesture { model.switchStation(up: true, animated: !reduceMotion) }
+            .allowsHitTesting(folded && model.radio.powerOn)
     }
 
     /// The line under the name, then the two lamps on a line of their own.
@@ -207,12 +202,12 @@ struct StandbyView: View {
         }
     }
 
-    /// A dot per station in dial order, the locked one larger and in the needle's orange. None
-    /// with fewer than two stations, where there is nowhere to swipe to.
+    /// Folded only: a dot per station in dial order, the locked one larger and in the needle's
+    /// orange. None with fewer than two stations, where a tap has nowhere to go.
     @ViewBuilder
     private func stationDots(_ metrics: Metrics) -> some View {
         let marks = model.radio.scale.marks
-        if marks.count > 1 {
+        if folded, marks.count > 1 {
             let locked = model.radio.lockToShow?.callSign
             let dot = 0.36 * metrics.lamp
             HStack(spacing: 0.75 * dot) {

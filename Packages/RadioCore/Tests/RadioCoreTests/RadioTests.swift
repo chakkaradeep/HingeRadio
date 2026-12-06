@@ -515,7 +515,7 @@ private func mark(_ radio: Radio, _ call: String) -> Double? {
     #expect(radio.nowPlaying?.album == "KSEA City")          // "No signal" still names its town
 }
 
-// MARK: - Swiping the standby face
+// MARK: - Tapping the name on the folded standby face
 
 private let trio = [station("KAAA", 90.0), station("KBBB", 95.0), station("KCCC", 100.0)]
 

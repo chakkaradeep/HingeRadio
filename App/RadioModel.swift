@@ -167,7 +167,7 @@ import UIKit
         return true
     }
 
-    /// A swipe on the standby face: to the next station up or down the band, going round the
+    /// A tap on the folded standby face's name (up): to the next station up or down the band, round the
     /// ends (see `Radio.switchTarget`), as a glide that lands with one lock click, or a jump when
     /// `animated` is false. False when there is nowhere to go.
     @discardableResult

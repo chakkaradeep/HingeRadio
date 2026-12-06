@@ -44,8 +44,12 @@ struct RootView: View {
                     }
                 case .book:
                     StandbyView(model: model, twoPanels: true)
-                case .tent, .shut:
+                case .tent:
                     StandbyView(model: model, twoPanels: false)
+                case .shut:
+                    // Folded shut, on the outer screen: the only face where a tap on the name
+                    // changes station.
+                    StandbyView(model: model, twoPanels: false, folded: true)
                 case .flex:
                     let em = Face.em(forWidth: size.width)
                     halves(size: size, insets: insets) {
