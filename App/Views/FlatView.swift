@@ -34,7 +34,7 @@ struct FlatView: View {
                 .frame(width: 0.34 * size.width)
             VStack(alignment: .leading, spacing: 0.45 * em) {
                 badge(em: em)
-                cityLine(em: em)
+                radioName(em: em)
                     .padding(.bottom, 0.3 * em)
                 nameAndLine(em: em, nameSize: 1.45 * em, lines: 2)
                 frequency(em: em, size: 2.1 * em)
@@ -68,7 +68,7 @@ struct FlatView: View {
             HStack(alignment: .firstTextBaseline) {
                 badge(em: em)
                 Spacer(minLength: 0)
-                cityLine(em: em)
+                radioName(em: em)
             }
             .padding(.horizontal, margin)
             TallDial(model: model, em: em, upright: false)
@@ -112,22 +112,15 @@ struct FlatView: View {
             .onLongPressGesture(perform: about)
     }
 
-    /// The band, as on the flex header: the location arrow and the town on HERE.
-    private func cityLine(em: CGFloat) -> some View {
+    /// The radio's name, as on the flex header; the badge already says it to VoiceOver.
+    private func radioName(em: CGFloat) -> some View {
         let size = 0.72 * em
-        return HStack(alignment: .firstTextBaseline, spacing: 0.4 * size) {
-            if let city = model.city, city.isHere {
-                BandKey(city: city, size: Face.printed(em: em))
-                    .foregroundStyle(Face.muted)
-            }
-            Text(model.city?.name.uppercased() ?? "")
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-        }
-        .font(.system(size: size, weight: .bold))
-        .tracking(0.12 * size)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.city?.spokenName ?? "")
+        return Text("HINGE RADIO")
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .font(.system(size: size, weight: .bold))
+            .tracking(0.12 * size)
+            .accessibilityHidden(true)
     }
 
     /// The station's name with its line right under it. The block keeps the height of the longest

@@ -66,6 +66,18 @@ private func radioOn(_ station: Station = kexp) -> Radio {
     #expect(radio.nowPlaying?.artist == expected)
 }
 
+/// With no stations the lock screen says what the face says, not "Between stations".
+@Test func nowPlayingWithNoStationsSaysHowToAddOne() {
+    var radio = Radio(stations: [])
+    #expect(radio.nowPlaying == nil)
+    radio.togglePower()
+    #expect(radio.nowPlaying
+        == NowPlaying(title: "No stations yet", artist: "Open the radio to add one", album: "", isPlaying: true))
+    radio.setSuspended(true)
+    #expect(radio.nowPlaying?.title == "No stations yet")
+    #expect(radio.nowPlaying?.isPlaying == false)
+}
+
 @Test func nowPlayingSaysNoSignalForADeadStation() {
     var radio = radioOn()
     radio.markDead(kexp.callSign)

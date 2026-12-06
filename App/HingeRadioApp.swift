@@ -3,10 +3,7 @@ import SwiftUI
 
 @main
 struct HingeRadioApp: App {
-    @State private var model = RadioModel(
-        stationData: Bundle.main.url(forResource: "Stations", withExtension: "json")
-            .flatMap { try? Data(contentsOf: $0) }
-    )
+    @State private var model = RadioModel()
     /// The app's phase across all its scenes.
     @Environment(\.scenePhase) private var scenePhase
 

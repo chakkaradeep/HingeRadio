@@ -6,15 +6,19 @@ import os
 import RadioCore
 import UIKit
 
-/// Owns the `Radio` and feeds it the dial position and the pose inputs. Holds no radio rules of its own.
+/// Owns the `Radio` and the person's stations, and feeds the radio the dial position and the pose
+/// inputs. Holds no radio rules of its own.
 @MainActor @Observable final class RadioModel {
     private(set) var radio: Radio {
         didSet { radioChanged(from: oldValue) }
     }
+    /// The person's stations: the presets in the order added, the dial by frequency. Every change
+    /// is saved (`store`) and given to the radio (`Radio.setStations`).
+    private(set) var stations: StationList
     /// What the station player last reported. Views never read it: they get `display`, which
     /// goes through `audiblePlayback` like the sound mix does.
     private var reportedPlayback: Playback = .idle {
-        didSet { if reportedPlayback != oldValue { updateSound(); countPlay() } }
+        didSet { if reportedPlayback != oldValue { updateSound() } }
     }
 
     /// Which screen the window is on; the inner one until the first window size arrives.
@@ -45,11 +49,6 @@ import UIKit
     /// With the radio off: waits until `engineRestDelay` after `lastSound`, then rests the session
     /// and the engine. One at a time; a new sound only moves `lastSound`, which it reads on waking.
     @ObservationIgnored private var restTimer: Task<Void, Never>?
-    /// True while a finger is on the tuning wheel.
-    @ObservationIgnored private var wheelIsHeld = false
-    /// Whether the owner has had a hand on the tuning since HERE's search began: the needle is
-    /// then theirs, and does not move when stations arrive.
-    @ObservationIgnored private var needleIsTaken = false
     /// True from the app going to the background until it is next active.
     @ObservationIgnored private var wasInBackground = false
     /// The app's phase, last told by `phaseChanged`; with the power, it decides suspension.
@@ -60,17 +59,14 @@ import UIKit
     @ObservationIgnored private var interrupted = false
     /// The lock screen's card as it was when the radio was last switched off from afar (the lock
     /// screen's pause, or the headphones going), kept paused so its play can switch the radio back
-    /// on (`Radio.lockScreen`). Nil once the radio is switched on again, or the band changes.
+    /// on (`Radio.lockScreen`). Nil once the radio is switched on again, or a change to the
+    /// stations moves the needle off its station.
     @ObservationIgnored private var keptCard: NowPlaying?
     /// Where the radio was left, kept for next time, and what was last written there.
-    @ObservationIgnored private let memory: BandMemory
+    @ObservationIgnored private let memory: StationMemory
     @ObservationIgnored private var lastRemembered: Remembered?
-    #if HERE
-    @ObservationIgnored private lazy var hereSearch = HereSearch(model: self)
-    @ObservationIgnored private var playCount = PlayCount()
-    /// True from opening on HERE until the app is first active, when its search starts.
-    @ObservationIgnored private var searchOnceActive = false
-    #endif
+    /// Where the stations are kept.
+    @ObservationIgnored private let store: StationStore
     @ObservationIgnored private var sessionObservers: [any NSObjectProtocol] = []
     /// Watches the network for the app's life, on its own queue (`observeNetwork`).
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
@@ -79,48 +75,26 @@ import UIKit
     /// Launch with `-HingeRadioMuted YES` to run silently (for testing). Read once.
     @ObservationIgnored private let muted = UserDefaults.standard.bool(forKey: "HingeRadioMuted")
 
-    init(stationData: Data?) {
-        let file: StationFile
-        if let stationData {
-            do {
-                file = try StationFile.load(from: stationData)
-            } catch {
-                Logger(subsystem: "HingeRadio", category: "stations")
-                    .error("STATIONS invalid, showing an empty dial: \(String(describing: error), privacy: .public)")
-                file = .empty
-            }
-        } else {
-            Logger(subsystem: "HingeRadio", category: "stations")
-                .error("STATIONS missing from the app bundle, showing an empty dial")
-            file = .empty
-        }
-        let memory = BandMemory()
-        #if HERE
-        radio = Radio(file: file, here: true, band: memory.band, position: memory.position)
-        #else
-        radio = Radio(file: file, band: memory.band, position: memory.position)
-        #endif
+    /// Opens on the saved stations (none at first) where the radio was left.
+    init(store: StationStore = StationStore()) {
+        let stations = store.load()
+        let memory = StationMemory()
+        memory.forgetOldBand()
+        radio = Radio(stations: stations.dial, station: memory.station, position: memory.position)
+        self.stations = stations
+        self.store = store
         self.memory = memory
         lastRemembered = radio.remembered
-        log.notice("OPEN \(self.radio.cityID, privacy: .public) \(self.radio.position, format: .fixed(precision: 3))")
+        log.notice("OPEN \(stations.presets.count) stations \(self.radio.position, format: .fixed(precision: 3))")
         player.onPlayback = { [weak self] in self?.reportedPlayback = $0 }
         player.onFailed = { [weak self] in self?.markDead($0.callSign) }
         logMarks()
         observeSession()
         observeRemote()
         observeNetwork()
-        #if HERE
-        // Opening on HERE shows the last place's kept dial at once; the search, and with it any
-        // location prompt or sweep, waits until the window is up and the app active.
-        if radio.cityID == hereID {
-            hereSearch.opened()
-            searchOnceActive = true
-        }
-        #endif
     }
 
     var display: Display { radio.display(playback: audible) }
-    var city: City? { radio.cities.first { $0.id == radio.cityID } }
     /// The dial position (0...1) last tuned to; the needle shows it.
     var position: Double { radio.position }
 
@@ -134,8 +108,8 @@ import UIKit
     }
 
     /// Steps the tuning to `target` along an ease-out over `duration` seconds, one step per screen
-    /// frame, locking and clicking on each station it passes. A new touch or a city change stops it
-    /// where it is. A `quiet` glide (a settle) passes ridges without ticking.
+    /// frame, locking and clicking on each station it passes. A new touch or a change to the
+    /// stations stops it where it is. A `quiet` glide (a settle) passes ridges without ticking.
     func glide(toPosition target: Double, duration: Double = 0.35, quiet: Bool = false) {
         guard !target.isNaN else { return }
         stopGlide()
@@ -151,7 +125,7 @@ import UIKit
         }
     }
 
-    /// A finger came down on a wheel or the band switch, or VoiceOver is turning a wheel: with the
+    /// A finger came down on a wheel or a preset, or VoiceOver is turning a wheel: with the
     /// radio off, the session and the engine start if they rest, before the first tick is due,
     /// and stay up until `engineRestDelay` after the last sound.
     func wake() {
@@ -159,26 +133,21 @@ import UIKit
         wakeEngineIfResting()
     }
 
-    /// A finger came down on a wheel: whatever glide is running, or HERE's sweep, stops under it.
+    /// A finger came down on a wheel: whatever glide is running stops under it.
     func holdStill() {
-        wheelIsHeld = true
-        needleIsTaken = true
         stopGlide()
     }
 
     /// The finger left the tuning wheel, or the system took the touch away. The needle rests
     /// where it is, unless the release set it gliding.
     func letGo() {
-        wheelIsHeld = false
         if !frames.isRunning { rememberDial() }
     }
 
-    /// To the next station up or down the band (see `Radio.stepTarget`): a glide, or a jump when
-    /// `animated` is false. Nothing past either end; false then.
+    /// To the next station up or down the band, in frequency order (see `Radio.stepTarget`): a
+    /// glide, or a jump when `animated` is false. Nothing past either end; false then.
     @discardableResult
     func stepStation(up: Bool, animated: Bool) -> Bool {
-        needleIsTaken = true
-        endScan()
         guard let target = radio.stepTarget(up: up) else { return false }
         if animated {
             glide(toPosition: target)
@@ -204,12 +173,9 @@ import UIKit
         updatePose()
     }
 
-    /// After a band change: eases the needle onto the locked station's mark over 0.2 s (at once
-    /// when `animated` is false), without ticking. With nothing locked the needle stays where it is.
-    func settle(animated: Bool) { ease(to: radio.settleTarget, animated: animated) }
-
-    /// After a slow release on the tuning wheel: the same quiet ease, onto the locked station's
-    /// mark or onto the station whose name shows in its fade zone (`Radio.releaseTarget`).
+    /// After a slow release on the tuning wheel: eases the needle over 0.2 s (at once when
+    /// `animated` is false), without ticking, onto the locked station's mark or onto the station
+    /// whose name shows in its fade zone (`Radio.releaseTarget`). Otherwise it stays where it is.
     func settleAfterRelease(animated: Bool) { ease(to: radio.releaseTarget, animated: animated) }
 
     private func ease(to target: Double?, animated: Bool) {
@@ -281,37 +247,80 @@ import UIKit
         return startAudio(live: true)
     }
 
-    /// Changes city; if a station of the new city is locked under the needle, the needle then
-    /// settles onto its mark (at once when `animated` is false). Choosing HERE starts a search for
-    /// its stations; choosing any other band ends it. Choosing HERE again tries its dead stations
-    /// again, but leaves its sweep running.
-    func selectCity(_ id: String, animated: Bool) {
-        if radio.isScanning, id == radio.cityID { return }
+    // MARK: - Stations
+
+    /// Adds `station` at the end of the presets, unless `StationList.add` refuses it; saved and on
+    /// the dial when added.
+    func add(_ station: Station) -> AddOutcome {
+        var next = stations
+        let outcome = next.add(station)
+        if outcome == .added { change(to: next) }
+        return outcome
+    }
+
+    /// `new` takes `old`'s place in the presets.
+    func replace(_ old: Station, with new: Station) {
+        var next = stations
+        next.replace(old, with: new)
+        change(to: next)
+    }
+
+    func remove(callSign: String) {
+        var next = stations
+        next.remove(callSign: callSign)
+        change(to: next)
+    }
+
+    /// Tunes to the preset with `callSign`: a glide, or a jump when `animated` is false. Nothing
+    /// when it is not on the dial. The power is left as it is.
+    func play(callSign: String, animated: Bool) {
+        guard let target = radio.scale.marks.first(where: { $0.station.callSign == callSign })?.position
+        else { return }
+        if animated {
+            glide(toPosition: target)
+        } else {
+            tune(toPosition: target)
+            rememberDial()
+        }
+    }
+
+    /// The lock screen's next and previous: to the next or previous preset in the order added,
+    /// wrapping round (`StationList.preset(after:forward:)`), without the glide. With nothing
+    /// locked, forward takes the first preset and back the last. False with no presets.
+    @discardableResult
+    func stepPreset(forward: Bool) -> Bool {
+        guard let preset = stations.preset(after: radio.lockToShow?.callSign, forward: forward) else { return false }
+        play(callSign: preset.callSign, animated: false)
+        return true
+    }
+
+    /// Saves `next` and gives its dial to the radio, which keeps the needle on its station if it is
+    /// still there, else settles on the nearest (`Radio.setStations`). A station that is playing
+    /// and leaves, or changes, stops at once; the needle's new station then connects afresh.
+    private func change(to next: StationList) {
+        guard next != stations else { return }
         let before = radio.tuning.locked?.callSign
         stopGlide()
-        if id != radio.cityID {
-            player.stop()                           // the old city's station goes silent at once
-            keptCard = nil                          // a paused card is of the old band
+        if let connected = player.connected, !next.presets.contains(connected) {
+            player.stop()
         }
-        radio.selectCity(id)
+        stations = next
+        store.save(next)
+        radio.setStations(next.dial)
         retryDeadUnderNeedle()
         logMarks()
         logLockChange(from: before)
-        settle(animated: animated)
-        if !frames.isRunning { rememberDial() }     // else at the settle's end
-        #if HERE
-        if radio.cityID == hereID { hereSearch.chosen() } else { hereSearch.cancel() }
-        #endif
+        if radio.tuning.locked?.callSign != before { keptCard = nil }   // a paused card of another station
+        rememberDial()
     }
 
     func markDead(_ callSign: String) { radio.markDead(callSign, at: Self.uptime) }
 
     /// Called with the app's scene phase. Of the phases only the background with the radio off
-    /// suspends it (`shouldSuspend`): switched on, it plays on under Control Center, an alert or
-    /// the location prompt, with the phone locked and behind another app, and nothing reconnects
+    /// suspends it (`shouldSuspend`): switched on, it plays on under Control Center or an alert,
+    /// with the phone locked and behind another app, and nothing reconnects
     /// on return. Coming back active ends an interruption the system never said was over, so a
-    /// radio left silent by one connects afresh. Every background ends HERE's search; being
-    /// inactive does not.
+    /// radio left silent by one connects afresh.
     func phaseChanged(_ phase: AppPhase) {
         self.phase = phase
         if phase == .background { wasInBackground = true }      // first: no wake from here on
@@ -321,7 +330,7 @@ import UIKit
         }
         applySuspension()
         switch phase {
-        case .background: enteredBackground()   // after suspending: a cleared dial is not animated
+        case .background: rememberDial()
         case .active: becameActive()
         case .inactive: break
         }
@@ -332,13 +341,6 @@ import UIKit
     /// or a feel, unless something sounded within `engineRestDelay`.
     private func becameActive() {
         for haptic in [tickHaptic, clickHaptic, stopHaptic] { haptic.prepare() }
-        #if HERE
-        if wasInBackground, radio.cityID == hereID { hereSearch.returned() }
-        if searchOnceActive {
-            searchOnceActive = false
-            if radio.cityID == hereID { hereSearch.openedAndActive() }
-        }
-        #endif
         wasInBackground = false
         if !radio.isLive {                              // going live already started the engine
             if engineMayRest(isLive: false, lastSound: lastSound, now: Self.uptime) {
@@ -350,94 +352,16 @@ import UIKit
         }
     }
 
-    /// The app went to the background, not merely inactive as under a system prompt: HERE's search
-    /// ends, whether the radio plays on or not. It starts again on return. A station of a part
-    /// of HERE's dial that is playing keeps that part, so the listener keeps the station.
-    private func enteredBackground() {
-        rememberDial()                  // before the search ends: a sweep's needle is not kept
-        #if HERE
-        hereSearch.cancel(playing: radio.cityID == hereID && radio.station != nil)
-        #endif
-    }
-
-    #if HERE
-    // MARK: - HERE
-
-    /// A search began: the needle may sweep, and move onto a station at its end, unless a finger
-    /// has it or, with the app back from the background, the owner had a hand on it before. Any
-    /// sweep of the last search is over.
-    func hereSearchBegan(_ start: HerePlan.Start) {
-        endScan()
-        needleIsTaken = HerePlan.needleIsTaken(on: start, wheelIsHeld: wheelIsHeld, wasTaken: needleIsTaken)
-    }
-
-    /// Sweeps the needle over the dial (see `Sweep`) until `stopGlide`, ticking on the way up.
-    /// Not with Reduce Motion, which ends a sweep it is switched on in, nor once the owner has had
-    /// a hand on the needle.
-    func beginScan() {
-        guard !needleIsTaken, !UIAccessibility.isReduceMotionEnabled else { return }
-        stopGlide()
-        radio.setScanning(true)
-        log.notice("SCAN \(self.radio.position, format: .fixed(precision: 3))")
-        let sweep = Sweep(from: radio.position)
-        let start = CACurrentMediaTime()
-        frames.run { [weak self] now in
-            guard let self, self.radio.isScanning else { return false }
-            guard !UIAccessibility.isReduceMotionEnabled else {
-                self.endScan()
-                return false
-            }
-            let next = sweep.step(at: now - start)
-            self.step(toPosition: next.position, quiet: next.isReturning || self.radio.isSuspended)
-            return true
-        }
-    }
-
-    func setHere(status: HereStatus) {
-        guard status != radio.hereStatus else { return }
-        radio.setHere(status: status)
-        log.notice("HERE \(String(describing: status), privacy: .public)")
-    }
-
-    /// HERE's stations, in frequency order, and its name (nil keeps it).
-    func setHereStations(_ stations: [Station], town: String?) {
-        let before = radio.tuning.locked?.callSign
-        let marks = radio.scale.marks
-        radio.setHereStations(stations, town: town)
-        if radio.scale.marks != marks { logMarks() }
-        logLockChange(from: before)
-    }
-
-    /// Eases the needle onto a station (`Radio.arrivalTarget`), unless the owner has a hand on it.
-    func arriveOnStation() {
-        guard !needleIsTaken else { return }
-        ease(to: radio.arrivalTarget, animated: !UIAccessibility.isReduceMotionEnabled)
-    }
-    #endif
-
-    /// Ends HERE's sweep, if it is running; a glide is left alone.
-    func endScan() {
-        if radio.isScanning { stopGlide() }
-    }
-
     // MARK: - Private
 
-    /// Keeps the band and the needle for next time, when they have changed; never while HERE's
-    /// sweep moves the needle (`Radio.remembered`). Called only where the needle comes to rest.
+    /// Keeps the locked station and the needle for next time, when they have changed
+    /// (`Radio.remembered`). Called only where the needle comes to rest.
     private func rememberDial() {
-        guard let remembered = radio.remembered, remembered != lastRemembered else { return }
+        let remembered = radio.remembered
+        guard remembered != lastRemembered else { return }
         memory.keep(remembered)
         lastRemembered = remembered
-        log.notice("REMEMBER \(remembered.band, privacy: .public) \(remembered.position, format: .fixed(precision: 3))")
-    }
-
-    /// Tells Radio Browser when a station of HERE's that it listed starts playing (see `PlayCount`).
-    private func countPlay() {
-        #if HERE
-        guard let id = playCount.report(reportedPlayback, of: player.connected, onHere: radio.cityID == hereID)
-        else { return }
-        hereSearch.played(radioBrowserID: id)
-        #endif
+        log.notice("REMEMBER \(remembered.station ?? "static", privacy: .public) \(remembered.position, format: .fixed(precision: 3))")
     }
 
     private func step(toPosition position: Double, quiet: Bool = false) {
@@ -482,14 +406,8 @@ import UIKit
         radio.reviveAllDead()
     }
 
-    /// The one place a sweep ends: `isScanning` is on only while its frames run, and every move of
-    /// the needle stops them here first.
     private func stopGlide() {
         frames.stop()
-        guard radio.isScanning else { return }
-        radio.setScanning(false)
-        log.notice("SCAN END \(self.radio.position, format: .fixed(precision: 3))")
-        logLockChange(from: nil)
     }
 
     /// Going live, the session and the engine have already started (`assign`), so the on click
@@ -512,7 +430,6 @@ import UIKit
     private func play(_ feel: Feel) {
         let now = ContinuousClock.now
         let name = switch feel {
-        case .bandClick: "click band"
         case .powerClick: radio.powerOn ? "click on" : "click off"
         case .lockClick(let callSign): "click lock \(callSign)"
         case .tuningStop: "stop tuning"
@@ -535,7 +452,7 @@ import UIKit
             stopHaptic.impactOccurred(intensity: 0.9)
             stopHaptic.prepare()
             feelLog.notice("FEEL \(name, privacy: .public)")
-        case .bandClick, .powerClick, .lockClick:
+        case .powerClick, .lockClick:
             lastTick = now
             sound { $0.click() }
             clickHaptic.impactOccurred()
@@ -675,8 +592,7 @@ import UIKit
     /// ends an interruption's hold on a radio switched on, so it resumes after a call; pause
     /// switches off, held or not, keeping the card paused (`switchOffFromAfar`), so play from it
     /// switches back on, in the background too; play/pause pauses a live radio and otherwise
-    /// plays. Next
-    /// and previous step a station, as a tap on the tuning wheel does, without the glide.
+    /// plays. Next and previous step through the presets in the order added (`stepPreset`).
     private func observeRemote() {
         nowPlaying.handlers(
             play: { [weak self] in self?.remotePlay() },
@@ -685,8 +601,8 @@ import UIKit
                 guard let self else { return }
                 if self.radio.powerOn, !self.interrupted { self.switchOffFromAfar() } else { self.remotePlay() }
             },
-            next: { [weak self] in self?.stepStation(up: true, animated: false) ?? false },
-            previous: { [weak self] in self?.stepStation(up: false, animated: false) ?? false })
+            next: { [weak self] in self?.stepPreset(forward: true) ?? false },
+            previous: { [weak self] in self?.stepPreset(forward: false) ?? false })
     }
 
     /// Off: switches on. Held by an interruption: ends the hold through the usual path
@@ -874,9 +790,7 @@ import UIKit
         }
     }
 
-    /// Nothing while the needle sweeps: it locks onto no station.
     private func logLockChange(from before: String?) {
-        guard !radio.isScanning else { return }
         let after = radio.tuning.locked?.callSign
         guard after != before else { return }
         let line = after.map { String(format: "LOCK %@ %.3f", $0, radio.position) }

@@ -1,7 +1,7 @@
 import SwiftUI
 import RadioCore
 
-/// The lid: the badge and the city, the dial glass, then the station window with the frequency
+/// The lid: the badge and the radio's name, the dial glass, then the station window with the frequency
 /// and the power and tuned lamps. A long press on the badge opens "About the dial".
 struct DialView: View {
     let model: RadioModel
@@ -33,19 +33,11 @@ struct DialView: View {
                 .accessibilityAction(named: "About the dial", about)
                 .onLongPressGesture(perform: about)
             Spacer(minLength: 0)
-            // On HERE, the location arrow before the town; the town shrinks before it overlaps.
-            HStack(alignment: .firstTextBaseline, spacing: 0.4 * size) {
-                if let city = model.city, city.isHere {
-                    BandKey(city: city, size: Face.printed(em: em))
-                        .foregroundStyle(Face.muted)
-                        .fixedSize()
-                }
-                Text(model.city?.name.uppercased() ?? "")
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(model.city?.spokenName ?? "")
+            // The radio's name, printed; the badge already says it to VoiceOver.
+            Text("HINGE RADIO")
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .accessibilityHidden(true)
         }
         .font(.system(size: size, weight: .bold))
         .tracking(0.12 * size)
@@ -64,7 +56,7 @@ struct DialView: View {
 
     /// The station name over the line under it; on the right the frequency over the power and
     /// tuned lamps. Switched off, the name and the line are empty (the unlit power lamp says it),
-    /// except HERE's line saying how its search went, and keep their height so nothing moves.
+    /// except with no stations, and keep their height so nothing moves.
     private func window(_ display: Display) -> some View {
         let printed = Face.printed(em: em)
         let on = model.radio.powerOn

@@ -43,6 +43,18 @@ public struct StationList: Codable, Equatable, Sendable {
         presets.removeAll { $0.callSign == callSign }
     }
 
+    /// The preset after (`forward`) or before the one with `callSign`, wrapping round the ends.
+    /// With `callSign` nil or not a preset: the first preset going forward, the last going back.
+    /// Nil with no presets. The lock screen's next and previous step this way.
+    public func preset(after callSign: String?, forward: Bool) -> Station? {
+        guard !presets.isEmpty else { return nil }
+        guard let callSign, let index = presets.firstIndex(where: { $0.callSign == callSign }) else {
+            return forward ? presets.first : presets.last
+        }
+        let count = presets.count
+        return presets[(index + (forward ? 1 : count - 1)) % count]
+    }
+
     public func encoded() throws -> Data {
         try JSONEncoder().encode(self)
     }

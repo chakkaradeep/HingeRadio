@@ -82,3 +82,35 @@ private func station(_ call: String, _ mhz: Double) -> Station {
     #expect(list.presets.map(\.callSign) == (0..<20).map { "K\($0)" })
     #expect(list.presets[3].frequency == 88.1 + 3 * 0.2)
 }
+
+/// The lock screen's next and previous: preset order, wrapping round the ends.
+@Test func presetAfterStepsInTheOrderAddedAndWraps() {
+    var list = StationList()
+    _ = list.add(station("KING", 98.1))
+    _ = list.add(station("KEXP", 90.3))
+    _ = list.add(station("KNKX", 88.5))
+    #expect(list.preset(after: "KING", forward: true)?.callSign == "KEXP")
+    #expect(list.preset(after: "KEXP", forward: true)?.callSign == "KNKX")
+    #expect(list.preset(after: "KNKX", forward: true)?.callSign == "KING")
+    #expect(list.preset(after: "KING", forward: false)?.callSign == "KNKX")
+    #expect(list.preset(after: "KNKX", forward: false)?.callSign == "KEXP")
+}
+
+@Test func presetAfterNothingLockedTakesAnEnd() {
+    var list = StationList()
+    _ = list.add(station("KING", 98.1))
+    _ = list.add(station("KEXP", 90.3))
+    #expect(list.preset(after: nil, forward: true)?.callSign == "KING")
+    #expect(list.preset(after: nil, forward: false)?.callSign == "KEXP")
+    #expect(list.preset(after: "KGONE", forward: true)?.callSign == "KING")
+    #expect(list.preset(after: "KGONE", forward: false)?.callSign == "KEXP")
+}
+
+@Test func presetAfterWithOnePresetOrNone() {
+    #expect(StationList().preset(after: nil, forward: true) == nil)
+    #expect(StationList().preset(after: "KEXP", forward: false) == nil)
+    var list = StationList()
+    _ = list.add(station("KEXP", 90.3))
+    #expect(list.preset(after: "KEXP", forward: true)?.callSign == "KEXP")
+    #expect(list.preset(after: "KEXP", forward: false)?.callSign == "KEXP")
+}

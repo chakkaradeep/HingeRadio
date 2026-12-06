@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The "About the dial" sheet: where the stations, the streams, the town's name and the badge's
-/// lettering come from, and whose the station names are. Set in the radio's own colours, in text
+/// The "About the dial" sheet: where the stations, the streams and the badge's lettering come
+/// from, and whose the station names are. Set in the radio's own colours, in text
 /// styles so it grows with the text-size setting.
 struct AboutCard: View {
     @Environment(\.dismiss) private var dismiss
@@ -13,18 +13,11 @@ struct AboutCard: View {
         init(_ id: String, _ sentence: String) { (self.id, self.sentence) = (id, sentence) }
     }
 
-    /// The HERE build also names its own sources; without HERE the app does not use them.
-    private static let credits: [Credit] = {
-        var credits = [Credit("Stations", "The FCC's public list of licensed stations gives each station and its frequency.")]
-        #if HERE
-        credits.append(Credit("Streams", "The streams come from NPR and Radio Browser."))
-        credits.append(Credit("Town", "Apple gives the name of the town."))
-        #else
-        credits.append(Credit("Streams", "The streams come from Radio Browser."))
-        #endif
-        credits.append(Credit("Lettering", "The badge's lettering is adapted from Yellowtail, used under the Apache 2.0 licence."))
-        return credits
-    }()
+    private static let credits = [
+        Credit("Stations", "Stations you add are looked up in the FCC's public list of licensed stations, which gives their frequency and town."),
+        Credit("Streams", "You add the streams, from each station's own website. Hinge Radio plays them from the station and keeps no copy."),
+        Credit("Lettering", "The badge's lettering is adapted from Yellowtail, used under the Apache 2.0 licence."),
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

@@ -21,7 +21,8 @@ public extension NowPlaying {
 }
 
 public extension Radio {
-    /// Nil while the power is off. Title: the shown name of the station being played (`station`,
+    /// Nil while the power is off. With no stations: "No stations yet" over "Open the radio to add
+    /// one", as the face says, and no album. Otherwise, title: the shown name of the station being played (`station`,
     /// the candidate, so a station whose name shows in its fade zone is named too); else "No
     /// signal" when the station under the needle is dead; else the locked station's shown name;
     /// else "Between stations". Artist: that station's frequency and licence city, or between
@@ -31,6 +32,10 @@ public extension Radio {
     /// lock screen's play resumes it and its pause switches off.
     var nowPlaying: NowPlaying? {
         guard powerOn else { return nil }
+        guard hasStations else {
+            return NowPlaying(title: "No stations yet", artist: "Open the radio to add one", album: "",
+                              isPlaying: isLive)
+        }
         func card(_ title: String, _ station: Station) -> NowPlaying {
             NowPlaying(title: title, artist: String(format: "%.1f MHz · %@", station.frequency, station.licenceCity),
                        album: station.licenceCity, isPlaying: isLive)

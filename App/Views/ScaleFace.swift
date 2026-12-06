@@ -54,9 +54,9 @@ struct ScaleFace: View {
     }
 
     /// One dot per mark: orange for the candidate, struck through when dead. No labels; not tappable.
-    /// As HERE's stations change, dots fade and grow in and slide to their new places (with Reduce
-    /// Motion they only fade). Another band's dots are there at once: the id starts them afresh. A
-    /// change while the app is away is made at once too, or it would play out when the app is back.
+    /// Each dot is its station (identified by call sign): as stations are added and removed, dots
+    /// fade and grow in and slide to their new places (with Reduce Motion they only fade). A
+    /// change while the app is away is made at once, or it would play out when the app is back.
     private func marks(width: CGFloat, height: CGFloat, inset: CGFloat) -> some View {
         let dot = 0.4 * em
         let candidate = model.radio.powerOn ? model.radio.tuning.candidate?.callSign : nil
@@ -85,7 +85,6 @@ struct ScaleFace: View {
             }
         }
         .animation(arrival, value: model.radio.scale.marks)
-        .id(model.radio.cityID)
         .allowsHitTesting(false)
     }
 

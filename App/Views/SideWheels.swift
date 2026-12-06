@@ -156,9 +156,8 @@ struct SideWheels: View {
     }
 
     /// The station name and its own frequency when a station is locked, otherwise the frequency
-    /// under the needle; during HERE's sweep, neither.
+    /// under the needle.
     private var tuningValue: String {
-        if model.radio.isScanningHere { return "Finding stations" }
         guard let station = model.radio.lockToShow else {
             return String(format: "%.1f megahertz", model.radio.tuning.frequency)
         }
