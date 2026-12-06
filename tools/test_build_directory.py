@@ -54,6 +54,18 @@ class WebsiteTests(unittest.TestCase):
         self.assertIsNone(bd.clean_website("ftp://example.org/", s))
         self.assertIsNone(bd.clean_website("", s))
 
+    def test_only_an_identical_stream_host_is_rejected(self):
+        self.assertEqual(bd.clean_website("https://www.kexp.org/", ["https://stream.kexp.org/x"]),
+                         "https://www.kexp.org/")
+        self.assertIsNone(bd.clean_website("https://radio.example.org/", ["https://radio.example.org/live"]))
+
+    def test_call_sign_must_be_upper_case_in_the_name(self):
+        kiss = {"call": "KISS", "frequency": 99.5, "town": "Seattle", "state": "WA"}
+        self.assertIsNone(bd.website_for(KING, [rb("King County Transit Radio", "https://transit.example.org/")]))
+        self.assertIsNone(bd.website_for(kiss, [rb("Kiss the Sky", "https://sky.example.org/")]))
+        self.assertEqual(bd.website_for(KING, [rb("KING 98.1 Classical", "https://www.king.org/")]),
+                         "https://www.king.org/")
+
     def test_call_sign_must_be_a_whole_word_with_state_or_frequency(self):
         directory = [rb("Kings Radio", "https://kings.example.org/"),
                      rb("KING 98.1 Classical", "https://www.king.org/", state="")]

@@ -112,7 +112,7 @@ def clean_website(homepage, stream_urls):
 
 def website_for(station, directory):
     """The official website of the most-listened Radio Browser entry that is this station, or None."""
-    call = re.compile(r"\b%s\b" % re.escape(station["call"]), re.IGNORECASE)
+    call = re.compile(r"\b%s\b" % re.escape(station["call"]))
     frequency = re.compile(r"(?<![\d.])%s(?![\d])" % re.escape("%.1f" % station["frequency"]))
     state = STATE_NAMES.get(station["state"])
     candidates = [e for e in directory
