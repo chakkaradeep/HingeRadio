@@ -1,14 +1,14 @@
 import Foundation
 
+public enum AddOutcome: Equatable, Sendable {
+    case added, alreadyThere, full, frequencyTaken(by: Station)
+}
+
 /// The person's stations: at most `limit`, one per call sign and one per frequency.
 public struct StationList: Codable, Equatable, Sendable {
     public static let limit = 20
     /// Frequencies closer than this (MHz) count as the same frequency.
     private static let sameFrequency = 0.05
-
-    public enum AddOutcome: Equatable, Sendable {
-        case added, alreadyThere, full, frequencyTaken(by: Station)
-    }
 
     /// In the order they were added.
     public private(set) var presets: [Station]
