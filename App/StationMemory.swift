@@ -8,7 +8,7 @@ struct StationMemory {
     static let stationKey = "HingeRadioStation"
     static let positionKey = "HingeRadioPosition"
     /// Where the bands' radio kept its band. The bands are gone.
-    static let oldBandKey = "HingeRadioBand"
+    static let oldBandSetting = "HingeRadioBand"
 
     private let defaults: UserDefaults
 
@@ -31,5 +31,5 @@ struct StationMemory {
     }
 
     /// Drops the band the old radio kept; called at launch.
-    func forgetOldBand() { defaults.removeObject(forKey: Self.oldBandKey) }
+    func forgetOldBand() { defaults.removeObject(forKey: Self.oldBandSetting) }
 }

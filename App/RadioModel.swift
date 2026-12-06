@@ -271,13 +271,13 @@ import UIKit
         change(to: next)
     }
 
-    /// Tunes to the preset with `callSign`: a glide, or a jump when `animated` is false. Nothing
-    /// when it is not on the dial. The power is left as it is.
+    /// Tunes to the preset with `callSign`: a quiet glide (no ticks on the way), or a jump when
+    /// `animated` is false. Nothing when it is not on the dial. The power is left as it is.
     func play(callSign: String, animated: Bool) {
         guard let target = radio.scale.marks.first(where: { $0.station.callSign == callSign })?.position
         else { return }
         if animated {
-            glide(toPosition: target)
+            glide(toPosition: target, quiet: true)
         } else {
             tune(toPosition: target)
             rememberDial()

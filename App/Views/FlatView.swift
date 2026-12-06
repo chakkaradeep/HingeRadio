@@ -10,6 +10,9 @@ struct FlatView: View {
     let model: RadioModel
     let about: () -> Void
 
+    /// The Add sheet, opened from the preset row's "＋".
+    @State private var adding = false
+
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
@@ -23,6 +26,7 @@ struct FlatView: View {
         }
         .foregroundStyle(Face.ink)
         .animation(.easeOut(duration: 0.3), value: model.radio.powerOn)
+        .sheet(isPresented: $adding) { AddStationPlaceholder() }
     }
 
     // MARK: - Upright
@@ -47,7 +51,7 @@ struct FlatView: View {
                 }
                 .frame(maxHeight: .infinity)
                 .padding(.top, 0.4 * em)
-                BandSwitch(model: model, em: em)
+                PresetRow(model: model, em: em) { adding = true }
                     .padding(.top, 0.3 * em)
             }
         }
@@ -59,7 +63,7 @@ struct FlatView: View {
     // MARK: - On its side
 
     /// The dial along the top; under it, as on the half-open plate and window: left of the fold
-    /// the name, the speaker and the band switch under it; right of it the frequency over the
+    /// the name, the speaker and the preset row under it; right of it the frequency over the
     /// lamps, and the wheels at the edge.
     private func onItsSide(size: CGSize, insets: EdgeInsets, em: CGFloat) -> some View {
         let margin = 0.7 * em
@@ -80,7 +84,7 @@ struct FlatView: View {
                     GrilleView(em: em)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.vertical, 0.3 * em)
-                    BandSwitch(model: model, em: em)
+                    PresetRow(model: model, em: em) { adding = true }
                 }
                 .padding(EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: Face.foldClearance + margin))
                 .frame(width: half - insets.leading - margin)
@@ -124,27 +128,30 @@ struct FlatView: View {
     }
 
     /// The station's name with its line right under it. The block keeps the height of the longest
-    /// name it allows, with any room left below the line, so nothing under it moves.
+    /// name it allows, with any room left below the line, so nothing under it moves. With no
+    /// stations it is empty: the dial glass says so, and the radio is already open.
     private func nameAndLine(em: CGFloat, nameSize: CGFloat, lines: Int) -> some View {
         let display = model.display
+        let title = model.radio.hasStations ? display.title : ""
+        let subtitle = model.radio.hasStations ? display.subtitle : ""
         let subtitleSize = 0.74 * em
         let spacing = 0.15 * em
         let height = CGFloat(lines) * UIFont.systemFont(ofSize: nameSize, weight: .bold).lineHeight
             + spacing + UIFont.systemFont(ofSize: subtitleSize).lineHeight
         return VStack(alignment: .leading, spacing: spacing) {
-            Text(display.title.isEmpty ? " " : display.title)
+            Text(title.isEmpty ? " " : title)
                 .font(.system(size: nameSize, weight: .bold))
                 .tracking(-0.02 * nameSize)
                 .lineLimit(lines)
                 .minimumScaleFactor(0.6)
-            Text(display.subtitle.isEmpty ? " " : display.subtitle)
+            Text(subtitle.isEmpty ? " " : subtitle)
                 .font(.system(size: subtitleSize))
                 .foregroundStyle(Face.muted)
                 .lineLimit(1)
         }
         .frame(height: height, alignment: .topLeading)
         .accessibilityElement(children: .combine)
-        .accessibilityHidden(display.title.isEmpty && display.subtitle.isEmpty)
+        .accessibilityHidden(title.isEmpty && subtitle.isEmpty)
     }
 
     private func frequency(em: CGFloat, size: CGFloat) -> some View {
@@ -161,7 +168,7 @@ struct FlatView: View {
                 .foregroundStyle(Face.muted)
                 .fixedSize()
         }
-        .opacity(model.radio.powerOn ? 1 : 0.35)
+        .opacity(model.radio.powerOn && model.radio.hasStations ? 1 : 0.35)
         .accessibilityElement(children: .combine)
     }
 
@@ -272,6 +279,9 @@ struct TallDial: View {
         .clipShape(RoundedRectangle(cornerRadius: 0.7 * em))
         .opacity(model.radio.powerOn ? 1 : 0.35)
         .accessibilityHidden(true)
+        .overlay {
+            if !radio.hasStations { NoStationsMessage(em: em) }
+        }
     }
 
     /// Each name's width at a label size, measured the first time it is asked for. It saves

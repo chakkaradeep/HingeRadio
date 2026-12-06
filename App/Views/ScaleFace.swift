@@ -2,7 +2,8 @@ import SwiftUI
 import RadioCore
 
 /// Ticks, numbers, station dots and the needle, filling its frame with a 0.7 em inset each side.
-/// The dial glass on the top half draws the whole band with it.
+/// The dial glass on the top half draws the whole band with it. With no stations there are no
+/// dots, and the glass carries `NoStationsMessage` over the scale.
 struct ScaleFace: View {
     let model: RadioModel
     let em: CGFloat
@@ -89,4 +90,21 @@ struct ScaleFace: View {
     }
 
     private static let arrival = Animation.easeOut(duration: 0.25)
+}
+
+/// "No stations yet", centred on an empty dial glass (the half-open dial and the tall dial). In
+/// ink at full strength, over the ticks and the needle, so it reads with the radio off too.
+struct NoStationsMessage: View {
+    let em: CGFloat
+
+    var body: some View {
+        Text("No stations yet")
+            .font(.system(size: max(15, 0.62 * em), weight: .semibold))
+            .foregroundStyle(Face.ink)
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.6)
+            .padding(0.4 * em)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(false)
+    }
 }

@@ -16,29 +16,12 @@ enum Face {
     /// One em, as in the web mock: 5.8% of the screen half's width.
     static func em(forWidth width: CGFloat) -> CGFloat { width * 0.058 }
 
-    /// The size of the small words printed on the plate (TUNING, BAND, the city keys): never
-    /// under 13 pt.
+    /// The size of the small words printed on the plate (TUNING, MHz, the preset row's call
+    /// signs): never under 13 pt.
     static func printed(em: CGFloat) -> CGFloat { max(13, 0.36 * em) }
 
     /// Clear band kept on each side of the fold line, in points.
     static let foldClearance: CGFloat = 14
-}
-
-/// A band's key as printed on the plate: the location arrow for HERE, its letters for a city.
-/// VoiceOver reads the band's name from the switch or header around it, not this.
-struct BandKey: View {
-    let city: City
-    let size: CGFloat
-
-    var body: some View {
-        if city.isHere {
-            Image(systemName: "location.fill")
-                .font(.system(size: 0.9 * size, weight: .bold))
-                .accessibilityHidden(true)
-        } else {
-            Text(city.key.uppercased()).printed(size: size)
-        }
-    }
 }
 
 extension Text {
