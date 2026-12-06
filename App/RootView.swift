@@ -9,6 +9,9 @@ import UIKit
 struct RootView: View {
     let model: RadioModel
     @State private var aboutShown = false
+    /// The Add sheet, opened from the preset row's "＋" in flex and flat. Held here so it stays open
+    /// as the phone moves between those two poses.
+    @State private var addShown = false
     @State private var windowHeight: CGFloat = 0
 
     /// How much taller than its detent a sheet shows (its margins, the space under the window),
@@ -22,7 +25,7 @@ struct RootView: View {
             Group {
                 switch model.radio.pose {
                 case .flat:
-                    FlatView(model: model) { aboutShown = true }
+                    FlatView(model: model, about: { aboutShown = true }, add: { addShown = true })
                 case .shut where model.screen == .inner:
                     // Nearly closed with the inner screen still lit: the standby face on the
                     // half or panel clear of the fold.
@@ -48,7 +51,7 @@ struct RootView: View {
                     halves(size: size, insets: insets) {
                         DialView(model: model, em: em) { aboutShown = true }
                     } bottom: {
-                        PlateView(model: model, em: em)
+                        PlateView(model: model, em: em) { addShown = true }
                     }
                 }
             }
@@ -68,9 +71,17 @@ struct RootView: View {
             AboutCard()
                 .presentationDetents([.height(max(windowHeight / 2 - Face.foldClearance - Self.sheetExtra, 0))])
         }
-        // The card is for the poses with a dial to ask about: it goes when the phone leaves them.
+        .sheet(isPresented: $addShown) {
+            AddStationSheet(model: model)
+                .presentationDetents([.large])
+        }
+        // The card and the Add sheet are for the poses with a dial: they go when the phone leaves
+        // them.
         .onChange(of: model.radio.pose) { _, pose in
-            if pose != .flex, pose != .flat { aboutShown = false }
+            if pose != .flex, pose != .flat {
+                aboutShown = false
+                addShown = false
+            }
         }
         .onChange(of: model.radio.isLive, initial: true) { _, live in
             UIApplication.shared.isIdleTimerDisabled = live

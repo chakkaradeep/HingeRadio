@@ -9,9 +9,8 @@ import RadioCore
 struct FlatView: View {
     let model: RadioModel
     let about: () -> Void
-
-    /// The Add sheet, opened from the preset row's "＋".
-    @State private var adding = false
+    /// Opens the Add sheet, from the preset row's "＋".
+    let add: () -> Void
 
     var body: some View {
         GeometryReader { proxy in
@@ -26,7 +25,6 @@ struct FlatView: View {
         }
         .foregroundStyle(Face.ink)
         .animation(.easeOut(duration: 0.3), value: model.radio.powerOn)
-        .sheet(isPresented: $adding) { AddStationPlaceholder() }
     }
 
     // MARK: - Upright
@@ -51,7 +49,7 @@ struct FlatView: View {
                 }
                 .frame(maxHeight: .infinity)
                 .padding(.top, 0.4 * em)
-                PresetRow(model: model, em: em) { adding = true }
+                PresetRow(model: model, em: em, onAdd: add)
                     .padding(.top, 0.3 * em)
             }
         }
@@ -84,7 +82,7 @@ struct FlatView: View {
                     GrilleView(em: em)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.vertical, 0.3 * em)
-                    PresetRow(model: model, em: em) { adding = true }
+                    PresetRow(model: model, em: em, onAdd: add)
                 }
                 .padding(EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: Face.foldClearance + margin))
                 .frame(width: half - insets.leading - margin)

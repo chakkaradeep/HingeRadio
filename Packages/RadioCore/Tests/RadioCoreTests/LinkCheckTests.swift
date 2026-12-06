@@ -55,3 +55,28 @@ private let secure = url("https://example.org/live")
     #expect(RadioCore.bitrate(icyBR: "x") == nil)
     #expect(RadioCore.bitrate(icyBR: "0") == nil)
 }
+
+@Test func playlistTextIsUTF8() {
+    let text = playlistText(Data("[playlist]\nFile1=https://a.example/é\n".utf8))
+    #expect(text == "[playlist]\nFile1=https://a.example/é\n")
+}
+
+@Test func playlistTextFallsBackToLatin1() {
+    let data = Data([0x23, 0x20, 0xE9, 0x0A]) + Data("https://a.example/live\n".utf8)   // "# é" in Latin-1
+    #expect(playlistText(data) == "# é\nhttps://a.example/live\n")
+    #expect(playlistEntries(playlistText(data)) == [URL(string: "https://a.example/live")!])
+}
+
+@Test func playlistTextDropsTheByteOrderMark() {
+    let data = Data([0xEF, 0xBB, 0xBF]) + Data("https://a.example/live\n".utf8)
+    #expect(playlistText(data) == "https://a.example/live\n")
+    #expect(playlistEntries(playlistText(data)) == [URL(string: "https://a.example/live")!])
+}
+
+@Test func playlistTextReadsAtMost64KB() {
+    let entry = Data("https://a.example/live\n".utf8)
+    let data = entry + Data(repeating: 0x23, count: playlistByteLimit) + Data("\nhttps://b.example/late\n".utf8)
+    let text = playlistText(data)
+    #expect(text.utf8.count == playlistByteLimit)
+    #expect(playlistEntries(text) == [URL(string: "https://a.example/live")!])
+}

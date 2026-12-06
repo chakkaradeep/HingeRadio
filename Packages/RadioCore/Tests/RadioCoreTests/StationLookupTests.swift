@@ -71,3 +71,25 @@ private func kexpRows() throws -> [String] {
                        frequency: 90.3, streamURL: stream))
     #expect(station(.notFM, stream: stream) == nil)
 }
+
+@Test func typedCallSigns() {
+    #expect(typedCallSign("KEXP") == "KEXP")
+    #expect(typedCallSign(" kexp ") == "KEXP")
+    #expect(typedCallSign("knkx\n") == "KNKX")
+    #expect(typedCallSign("KEXP-FM") == "KEXP")
+    #expect(typedCallSign("kexp-fm") == "KEXP")
+    #expect(typedCallSign("WFMU-LP") == "WFMU")
+    #expect(typedCallSign("KJR") == "KJR")
+}
+
+@Test func typedCallSignsRefused() {
+    #expect(typedCallSign("") == nil)
+    #expect(typedCallSign("   ") == nil)
+    #expect(typedCallSign("KEXP 90.3") == nil)
+    #expect(typedCallSign("CBC") == nil)
+    #expect(typedCallSign("KEXPX") == nil)
+    #expect(typedCallSign("K1XP") == nil)
+    #expect(typedCallSign("KE") == nil)
+    #expect(typedCallSign("KEXP&list=1") == nil)
+    #expect(typedCallSign("KEXP-AM") == nil)
+}

@@ -75,3 +75,15 @@ public func bitrate(icyBR: String?) -> Int? {
           let n = Int(first.trimmingCharacters(in: .whitespaces)), n > 0 else { return nil }
     return n
 }
+
+/// The most of a playlist file that is read.
+public let playlistByteLimit = 64 * 1024
+
+/// A playlist file's text: its first `playlistByteLimit` bytes, as UTF-8 or else Latin-1, without
+/// a leading byte-order mark.
+public func playlistText(_ data: Data) -> String {
+    let head = data.prefix(playlistByteLimit)
+    var text = String(data: head, encoding: .utf8) ?? String(data: head, encoding: .isoLatin1) ?? ""
+    if text.hasPrefix("\u{FEFF}") { text.removeFirst() }
+    return text
+}

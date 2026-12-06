@@ -91,3 +91,12 @@ public func station(_ lookup: FCCLookup, stream: URL) -> Station? {
     return Station(callSign: callSign, name: callSign, licenceCity: town,
                    frequency: frequency, streamURL: stream)
 }
+
+/// A call sign as the person typed it, ready for the FCC: trimmed, upper-cased, without a `-FM`
+/// or `-LP` suffix (" kexp " and "KEXP-FM" are both KEXP). Nil unless it is then a K or W and two
+/// or three more letters.
+public func typedCallSign(_ text: String) -> String? {
+    let call = baseCall(text.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
+    guard call.range(of: "^[KW][A-Z]{2,3}$", options: .regularExpression) != nil else { return nil }
+    return call
+}

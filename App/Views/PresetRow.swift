@@ -208,12 +208,3 @@ struct PresetRow: View {
         .accessibilityLabel("Add a station")
     }
 }
-
-/// Stands in for the Add sheet until it is built.
-struct AddStationPlaceholder: View {
-    var body: some View {
-        Text("Add a station")
-            .font(.title2.bold())
-            .presentationDetents([.medium])
-    }
-}
