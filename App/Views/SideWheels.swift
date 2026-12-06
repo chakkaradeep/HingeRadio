@@ -82,7 +82,7 @@ struct SideWheels: View {
         let radio = model.radio
         return HStack(spacing: 0.3 * em) {
             scale(top: "ON", bottom: "OFF", fraction: radio.wheel, click: Radio.wheelOnFrom,
-                  lit: radio.powerOn, size: size)
+                  band: Radio.muteStepTop, lit: radio.powerOn, size: size)
             WheelView(value: radio.wheel, gearing: .perHeight(1), ridge: Radio.volumeRidge,
                       // No wake on touch-down: off, this wheel does not tick until it switches on,
                       // and switching on starts the sound itself (a stop at the bottom wakes the
@@ -92,7 +92,7 @@ struct SideWheels: View {
                       onTap: { _ in model.togglePower() })
                 .frame(width: wheelWidth)
                 .accessibilityLabel("Volume")
-                .accessibilityValue(radio.powerOn ? "\(Int((radio.wheel * 100).rounded())) percent" : "Off")
+                .accessibilityValue(volumeValue)
                 .accessibilityHint("Double-tap to switch on or off.")
                 .accessibilityAction { model.togglePower() }
                 .accessibilityAdjustableAction { direction in
@@ -110,12 +110,20 @@ struct SideWheels: View {
         }
     }
 
+    /// "Off", "Muting, 20 percent" in the mute step, otherwise "60 percent".
+    private var volumeValue: String {
+        let radio = model.radio
+        guard radio.powerOn else { return "Off" }
+        let percent = "\(Int((radio.wheel * 100).rounded())) percent"
+        return radio.muting ? "Muting, \(percent)" : percent
+    }
+
     // MARK: - Tuning
 
     private func tuning(size: CGFloat) -> some View {
         let radio = model.radio
         return HStack(spacing: 0.3 * em) {
-            scale(top: "108", bottom: "88", fraction: radio.tuning.needle, click: nil,
+            scale(top: "108", bottom: "88", fraction: radio.tuning.needle, click: nil, band: nil,
                   lit: radio.powerOn, size: size)
             WheelView(value: model.position, gearing: .perPoint(Self.tuningBandPerPoint),
                       ridge: Radio.tuningRidge,
@@ -184,8 +192,9 @@ struct SideWheels: View {
     }
 
     /// A short upright scale beside a wheel: words at each end, a rule, an optional tick where the
-    /// wheel clicks, and a dot showing where the wheel is (orange while the radio is on).
-    private func scale(top: String, bottom: String, fraction: Double, click: Double?,
+    /// wheel clicks, an optional amber band from that click up to `band` (the mute step), and a dot
+    /// showing where the wheel is (orange while the radio is on).
+    private func scale(top: String, bottom: String, fraction: Double, click: Double?, band: Double?,
                        lit: Bool, size: CGFloat) -> some View {
         let dot = max(9, 0.26 * em)
         return HStack(spacing: 0.25 * em) {
@@ -203,6 +212,12 @@ struct SideWheels: View {
                         .fill(Face.ink.opacity(0.3))
                         .frame(width: 1.5)
                         .padding(.vertical, dot / 2)
+                    if let click, let band {
+                        Rectangle()
+                            .fill(Face.lampAmber)
+                            .frame(width: 3, height: max(0, (band - click) * travel))
+                            .offset(y: dot / 2 + (1 - band) * travel)
+                    }
                     if let click {
                         Rectangle()
                             .fill(Face.ink.opacity(0.6))
