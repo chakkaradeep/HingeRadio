@@ -1,6 +1,6 @@
 # Hinge Radio
 
-Hinge Radio is a small SwiftUI app for the iPhone Duo, a folding iPhone. It is an FM radio with a dial. It ships with no stations: you paste a stream link from a station's own website, the app checks that it plays and looks the station up in the FCC's list of licensed stations, and the station lands on the dial at its real frequency and in a row of presets. The lower half of the inner screen is drawn like a 1960s pocket radio: a speaker grille, the preset row, and two thumbwheels on the right edge, one for volume and power and one for tuning. The hinge does not tune. It only tells the app how the phone is folded, and the app shows a different face for each way of folding. It is a prototype, and the owner means to ship it on the App Store. It is not on the App Store yet.
+Hinge Radio is a small SwiftUI app for the iPhone Duo, a folding iPhone. It is an FM radio with a dial. It ships with no stations: you paste a stream link from a station's own website, the app checks that it plays and looks the station up in the FCC's list of licensed stations, and the station lands on the dial at its real frequency and in a row of presets. A station the FCC does not list (an internet station) goes on the dial too, under the name you give it, at a free spot. The lower half of the inner screen is drawn like a 1960s pocket radio: a speaker grille, the preset row, and two thumbwheels on the right edge, one for volume and power and one for tuning. The hinge does not tune. It only tells the app how the phone is folded, and the app shows a different face for each way of folding. It is a prototype, and the owner means to ship it on the App Store. It is not on the App Store yet.
 
 ## A reference app
 
@@ -75,8 +75,8 @@ With no stations the radio still turns on and its wheels are still there, but th
 
 The "＋" key (the wide "＋ Add a station" key when the row is empty, the "＋" at the start of the row after that) opens the Add sheet. It is only in flex and flat; it goes away by itself when the phone leaves the pose it was opened in. The sheet:
 
-1. **Stream link.** Paste (or type) the link to a station's stream, which is on the station's own website, often on a Listen or Streaming page. The Paste button reads the clipboard only when it is tapped. The link is checked when it is pasted, or when you leave the field or press Go. The check follows redirects and reads the type of what answers; it gives up after 8 seconds. A link must be `https` after its redirects. It plays if it is `audio/mpeg`, `audio/aac`, `audio/aacp` or an HLS stream (`application/vnd.apple.mpegurl`, `application/x-mpegurl`). A `.pls` or `.m3u` playlist (or a playlist type) is opened and its first links are tried; one that turns out to be HLS (some servers send HLS as `audio/mpegurl` or `audio/x-mpegurl`) plays as it is. The station keeps the link as pasted (for a playlist, its entry as listed), not the address its redirects end at, which can be an edge server or carry a session token; the player follows the redirects itself. When it plays, a green lamp says "Plays · AAC, 162 kbps" (the format, and the bit rate when the stream says it).
-2. **The station.** Most streams name their call sign, and then the FCC's list is asked for that one call sign: the answer shows as "On the dial", for example "KEXP · 90.3 MHz · Seattle", with a "Change station" link (`docs/check/82-add-plays.png`). When the link does not say, the sheet asks "Which station is this?" and takes a call sign (`83-add-which-station.png`); "Find" looks it up. Only FM stations are taken: the FCC's FM and low-power FM services, licensed. An AM or internet-only station gets "Hinge Radio can only add FM stations for now."
+1. **Stream link.** Paste (or type) the link to a station's stream, which is on the station's own website, often on a Listen or Streaming page. There is no Paste button: the keyboard's and the field's own Paste do it, so the app never reads the clipboard itself. A whole link pasted into the empty field is checked at once; a typed one is checked when you leave the field or press Go. The check follows redirects and reads the type of what answers; it gives up after 8 seconds. A link must be `https` after its redirects. It plays if it is `audio/mpeg`, `audio/aac`, `audio/aacp` or an HLS stream (`application/vnd.apple.mpegurl`, `application/x-mpegurl`). A `.pls` or `.m3u` playlist (or a playlist type) is opened and its first links are tried; one that turns out to be HLS (some servers send HLS as `audio/mpegurl` or `audio/x-mpegurl`) plays as it is. The station keeps the link as pasted (for a playlist, its entry as listed), not the address its redirects end at, which can be an edge server or carry a session token; the player follows the redirects itself. When it plays, a green lamp says "Plays · AAC, 162 kbps" (the format, and the bit rate when the stream says it).
+2. **The station.** Most streams name their call sign, and then the FCC's list is asked for that one call sign: the answer shows as "On the dial", for example "KEXP · 90.3 MHz · Seattle", with a "Change station" link (`docs/check/82-add-plays.png`). When the link does not say, the sheet asks "Which station is this?" and takes a call sign or a name (`83-add-which-station.png`, which shows the field before it took names); "Find" (or Return) looks it up. A call sign (K or W and two or three letters) is asked of the FCC, and a licensed FM or low-power FM station is placed at its frequency and town. Anything else, or a call sign the FCC does not list as FM, is an internet station: "Radiomast · 97.9 MHz · Internet radio", with the line "Not in the FCC's list, so it goes on the dial as an internet station, at a free spot." (A mistyped call sign shows the same way, so the line says why.)
 3. **Add.** One "Add" button puts the station on the dial at its frequency and in the preset row, tunes to it, and closes the sheet.
 
 The sheet says plainly what went wrong, in these words:
@@ -87,17 +87,21 @@ The sheet says plainly what went wrong, in these words:
 | This stream isn't secure (http), and iOS won't play it. | The link is http after redirects |
 | That link didn't answer. Check it and try again. | No answer in 8 seconds, or the server is down |
 | Hinge Radio can't play that link. Check it and try again. | It answered, with something that is not audio the app plays |
-| Hinge Radio can only add FM stations for now. | The call sign is not a licensed FM or low-power FM station |
+| Type a call sign such as KEXP, or the station's name. | Find with the field empty |
 | The FCC's list didn't answer. Try again. | The look-up failed |
 | Your radio is full. Remove a station first. | There are 20 stations already |
 
-There is at most one station per call sign and one per frequency. Adding a station whose frequency is already taken asks "<call sign> is at <frequency>. Replace it?"; Replace swaps it in.
+There is at most one station per call sign (or name, in any case) and one per frequency. Adding a station whose frequency is already taken asks "<call sign> is at <frequency>. Replace it?"; Replace swaps it in. An internet station never asks: it has no frequency of its own, so when an FCC station comes to its spot it moves to another free one.
+
+### Internet stations
+
+A station the FCC does not list goes on the dial under the name typed for it (at most 30 characters). Its call sign is that name in capitals, which is what its preset and its dot on the tall dial show; the face shows the name as typed, with "Internet radio" where an FM station's town goes, and so does the lock screen ("97.9 MHz · Internet radio"). Its spot is the FM channel (an odd tenth, 88.1 to 107.9) farthest from every other station and from the ends of the band, so it lands in the middle of the widest gap: 97.9 on an empty dial. The rules are in `Packages/RadioCore/Sources/RadioCore/InternetStation.swift` and `StationList.freeFrequency`. The spot cannot be chosen by hand yet.
 
 Under the form, "Need help finding a station?" ("Stations by state, at radio-browser.info") opens Radio Browser's list of stations by state (see "Finding a station" below) in an in-app browser. The address is fixed, in `App/DirectoryLink.swift`, and nothing about the person goes with it.
 
 ### The preset row
 
-Under the speaker, in flex and flat, is the "＋" key, then a slot with a notch for each station, in the order they were added, each call sign printed under its notch. The slot is as long as its stations, one position each, so one station makes a short slot beside the "＋", not one stretched across the plate, and it grows to the right as stations are added (`docs/check/85-presets.png`: KEXP and KNKX in the row, the knob on KNKX at 88.5). The knob sits on the station the needle is locked on, and on none between stations. A tap on a position tunes there: the needle glides over and lands with one lock click (or jumps, with Reduce Motion on). A long press on a position offers "Remove KEXP" (the call sign varies). Past the room there is, the positions scroll sideways and the "＋" key stays put. The stations are saved in `stations.json` in the app's Application Support folder, never the caches, at most 20 of them.
+Under the speaker, in flex and flat, is the "＋" key, then a slot with a notch for each station, in the order they were added, each call sign printed under its notch. Each position is as wide as its label needs (an internet station's longer name gets a wider one, up to nine letters' room, and shrinks past that), so the slot is as long as its stations, so one station makes a short slot beside the "＋", not one stretched across the plate, and it grows to the right as stations are added (`docs/check/85-presets.png`: KEXP and KNKX in the row, the knob on KNKX at 88.5). The knob sits on the station the needle is locked on, and on none between stations. A tap on a position tunes there: the needle glides over and lands with one lock click (or jumps, with Reduce Motion on). A long press on a position offers "Remove KEXP" (the call sign varies). Past the room there is, the positions scroll sideways and the "＋" key stays put. The stations are saved in `stations.json` in the app's Application Support folder, never the caches, at most 20 of them.
 
 The dial shows the stations in frequency order: the tuning wheel and a tap on its halves step through them that way. The lock screen's next and previous, and the order of the row, are the order they were added.
 
@@ -162,7 +166,7 @@ Closing the phone keeps the radio playing and shows the standby face on the oute
 
 ### Flat
 
-Flat shows the tall dial: a dial that runs across the fold, with each station's call sign beside its dot. Upright, the dial is on the left with 88 at the bottom (`docs/check/81-empty-flat.png` is the empty one). On its side, the dial runs along the top with 88 on the left. The same side wheels sit at the edge, so you tune with the wheel, and the station's name, frequency and lamps are beside the dial, with the preset row and the Add key under them.
+Flat shows the tall dial: a dial that runs across the fold, with each station's call sign beside its dot (a name too long for the glass is printed smaller, and past that cut short with "…"). Upright, the dial is on the left with 88 at the bottom (`docs/check/81-empty-flat.png` is the empty one). On its side, the dial runs along the top with 88 on the left. The same side wheels sit at the edge, so you tune with the wheel, and the station's name, frequency and lamps are beside the dial, with the preset row and the Add key under them.
 
 When the names need more room than the glass has, the dial is a tape. It slides under a needle held on the fold, stops at either end so the needle can reach 88 and 108, and fades at the edges where it goes on. If the names fit, the tape stands still and the needle moves. A station that is off the air is faded and struck through, as on the half-open dial. A long press on the badge opens the About card. (`docs/check/70-flat-up.png`, `71-flat-side.png` and `72-flat-side-off.png` show the tall dial with city stations that earlier builds bundled; the dial itself is unchanged.)
 
@@ -217,7 +221,7 @@ xcrun simctl spawn <id> log show --last 3m --style compact --predicate 'subsyste
 
 ## The stations
 
-There are none in the app. The person adds them (see "Adding a station" above), and the FCC places them. The app asks the FCC's public list of licensed stations for one call sign and takes the frequency and the licence town from the answer: only licensed FM and low-power FM stations count. It knows no station and no stream address of its own, and it ships no station file. The earlier builds bundled 55 stations in four cities, with a way to find the stations around the phone ("HERE"); both are gone, and so are the tools that built the list and the allowance for plain `http` streams (a stream must be `https`).
+There are none in the app. The person adds them (see "Adding a station" above), and the FCC places them. The app asks the FCC's public list of licensed stations for one call sign and takes the frequency and the licence town from the answer: only licensed FM and low-power FM stations count. Any other station goes on as an internet station, at a free spot (see "Internet stations" above). It knows no station and no stream address of its own, and it ships no station file. The earlier builds bundled 55 stations in four cities, with a way to find the stations around the phone ("HERE"); both are gone, and so are the tools that built the list and the allowance for plain `http` streams (a stream must be `https`).
 
 Where to look for a stream, for people who cannot find one, is next.
 
@@ -258,11 +262,11 @@ It is published with GitHub Pages by `.github/workflows/pages.yml`. Nothing is b
 ## Tests
 
 ```
-swift test --package-path Packages/RadioCore          # 212 tests
+swift test --package-path Packages/RadioCore          # 222 tests
 python3 -m unittest discover -s tools                 # 17 tests
 ```
 
-On 2026-12-05, on the add-a-station branch, the Swift suite passed 212 of 212 and the Python suite 17 of 17 (all of them for `build_directory.py`; `build_stations.py` and its tests are gone). The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
+On 2026-12-05, on the add-a-station branch, the Swift suite passed 222 of 222 and the Python suite 17 of 17 (all of them for `build_directory.py`; `build_stations.py` and its tests are gone). The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
 
 
 The dated sections that follow, up to "What was checked in the earlier acceptance passes", are a record of past checks. They describe earlier builds that had bundled city bands (and, later, HERE). The band switch, the cities, HERE and the plain-http allowance they mention are gone. Their text is left as it was.
@@ -450,6 +454,11 @@ After trying the build on the phone, the owner asked for three changes. All thre
 - "No stations yet" is small now: on the empty dial (flex and flat) it is a small label in the plate's printed lettering on a strip of the face colour, and on the standby faces it is a small printed label where the name goes, with "Open the radio to add one" under it.
 
 Screenshots 80, 81, 85 and 86 in `docs/check/` were taken before these changes and still show the earlier design.
+
+Then two more, also seen on the simulator only:
+
+- The Paste button is gone; the link field runs the full width. A link pasted into the empty field is checked at once.
+- Internet stations. `https://www.radiomast.io/reference-streams.m3u` (a test stream, "Plays · MP3, 128 kbps") with the name "Radiomast" went on the dial at 97.9 as "Radiomast · Internet radio", and played with TUNED lit. "Radiomast Test" then KEXP gave a row of RADIOMAST TEST and KEXP, each its own width; in flat the tall dial printed "RADIOMAST…" beside its dot. Screenshot 83 still shows the field as "Call sign".
 
 
 ## What has not been verified

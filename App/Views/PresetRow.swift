@@ -1,10 +1,12 @@
 import RadioCore
 import SwiftUI
+import UIKit
 
 /// The preset row, under the speaker on the plates: a "＋" key at the start that opens the Add
 /// sheet, then a slot with a notch per station in the order they were added, each station's call
-/// sign printed under its notch. The slot is as long as its stations and grows to the right as
-/// they are added. The knob sits on the station the needle is locked on, and on none between
+/// sign (or internet station's name) printed under its notch. Each position is as wide as its
+/// label needs, so the slot is as long as its stations and grows to the right as they are
+/// added. The knob sits on the station the needle is locked on, and on none between
 /// stations. Tapping a position tunes to it; a long press offers to remove it. Past the room there
 /// is, the positions scroll sideways and the "＋" key stays put. With no stations the row is one
 /// wide key, "＋ Add a station".
@@ -28,10 +30,16 @@ struct PresetRow: View {
     /// The whole row's height: the slot, and the call signs under it.
     static func height(em: CGFloat) -> CGFloat { max(44, 1.45 * track(em: em) + Face.printed(em: em) * 1.2) }
 
-    /// The width of one position: a touch target, and room for a call sign at the printed size
-    /// with a little air either side. The slot grows by one of these per station, so a single
-    /// station makes a short slot, not one stretched across the plate.
-    private static func slot(em: CGFloat) -> CGFloat { max(44, 5 * Face.printed(em: em)) }
+    /// The width of one position: a touch target, and room for its label (a call sign, or an
+    /// internet station's name) at the printed size with a little air either side, up to 9
+    /// letters' room; past that the label shrinks. The slot grows by one of these per station, so
+    /// a single station makes a short slot, not one stretched across the plate.
+    private static func slot(em: CGFloat, label: String) -> CGFloat {
+        let size = Face.printed(em: em)
+        let font = UIFont.systemFont(ofSize: size, weight: .bold)
+        let width = (label as NSString).size(withAttributes: [.font: font, .kern: 0.12 * size]).width
+        return max(44, 5 * size, min(ceil(width) + 1.2 * size, 9 * size))
+    }
 
     var body: some View {
         Group {
@@ -75,12 +83,13 @@ struct PresetRow: View {
         let knob = knob
         return GeometryReader { proxy in
             let room = proxy.size.width
-            let slot = Self.slot(em: em)
-            let fits = slot * CGFloat(presets.count) <= room + 0.5
+            let slots = presets.map { Self.slot(em: em, label: $0.callSign) }
+            let fits = slots.reduce(0, +) <= room + 0.5
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
-                    ForEach(presets) { station in
-                        position(station, slot: slot, size: size, track: track, lit: station.callSign == knob)
+                    ForEach(Array(presets.enumerated()), id: \.element.callSign) { index, station in
+                        position(station, slot: slots[index], size: size, track: track,
+                                 lit: station.callSign == knob)
                             .id(station.callSign)
                     }
                 }
@@ -94,8 +103,8 @@ struct PresetRow: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if let index = presets.firstIndex(where: { $0.callSign == knob }) {
-                        knobView(track: track, width: min(slot - 8, 1.6 * track))
-                            .position(x: slot * (CGFloat(index) + 0.5), y: track / 2)
+                        knobView(track: track, width: min(slots[index] - 8, 1.6 * track))
+                            .position(x: slots[..<index].reduce(0, +) + slots[index] / 2, y: track / 2)
                             .transition(.opacity)
                     }
                 }

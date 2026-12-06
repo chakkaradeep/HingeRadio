@@ -245,14 +245,23 @@ struct TallDial: View {
                     let center = geometry.dot(at: point)
                     layer.fill(Path(ellipseIn: CGRect(x: center.x - dotSize / 2, y: center.y - dotSize / 2,
                                                       width: dotSize, height: dotSize)), with: .color(color))
-                    let name = layer.resolve(Text(mark.station.callSign)
-                        .font(.system(size: labelSize, weight: .bold))
-                        .tracking(0.04 * labelSize)
+                    // A name longer than the room beside the dot (an internet station's) is
+                    // printed smaller, down to 0.6 of the size, and cut off past that.
+                    let fit = min(1, max(0.6, geometry.labelRoom / max(widths[index], 1)))
+                    let size = labelSize * fit
+                    let width = widths[index] * fit
+                    let text = width > geometry.labelRoom
+                        ? Self.shortened(mark.station.callSign, labelSize: size, room: geometry.labelRoom)
+                        : mark.station.callSign
+                    let name = layer.resolve(Text(text)
+                        .font(.system(size: size, weight: .bold))
+                        .tracking(0.04 * size)
                         .foregroundStyle(color))
                     let (at, anchor) = geometry.label(at: point)
                     layer.draw(name, at: at, anchor: anchor)
                     if isDead {
-                        layer.fill(Path(geometry.strike(at: point, width: widths[index])), with: .color(Face.ink))
+                        layer.fill(Path(geometry.strike(at: point, width: min(width, geometry.labelRoom))),
+                                   with: .color(Face.ink))
                     }
                 }
 
@@ -294,6 +303,19 @@ struct TallDial: View {
         let width = (callSign as NSString).size(withAttributes: [.font: font, .kern: 0.04 * labelSize]).width
         nameWidths[key] = width
         return width
+    }
+
+    /// `name` cut short with "…" until it fits `room` at `labelSize`.
+    private static func shortened(_ name: String, labelSize: CGFloat, room: CGFloat) -> String {
+        let font = UIFont.systemFont(ofSize: labelSize, weight: .bold)
+        var kept = name
+        while !kept.isEmpty {
+            let text = kept.trimmingCharacters(in: .whitespaces) + "…"
+            let width = (text as NSString).size(withAttributes: [.font: font, .kern: 0.04 * labelSize]).width
+            if width <= room { return text }
+            kept.removeLast()
+        }
+        return "…"
     }
 
     /// Where things go along the dial and across it, upright or on its side.
@@ -338,6 +360,12 @@ struct TallDial: View {
 
         func dot(at along: CGFloat) -> CGPoint {
             upright ? CGPoint(x: dotAcross, y: along) : CGPoint(x: along, y: dotAcross)
+        }
+
+        /// Upright, the width from a name's start to the glass's edge; on its side, the tape gives
+        /// each name its room along the dial, so there is no limit.
+        var labelRoom: CGFloat {
+            upright ? max(size.width - (dotAcross + dotSize / 2 + labelGap) - 0.4 * em, 1) : .greatestFiniteMagnitude
         }
 
         /// Upright, right of the dot; on its side, above it.

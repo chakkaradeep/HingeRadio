@@ -25,8 +25,9 @@ public extension Radio {
     /// one", as the face says, and no album. Otherwise, title: the shown name of the station being played (`station`,
     /// the candidate, so a station whose name shows in its fade zone is named too); else "No
     /// signal" when the station under the needle is dead; else the locked station's shown name;
-    /// else "Between stations". Artist: that station's frequency and licence city, or between
-    /// stations the needle's frequency. Album: that station's town (its licence city), empty
+    /// else "Between stations". Artist: that station's frequency and licence city ("Internet radio" for
+    /// an internet station), or between stations the needle's frequency. Album: that station's town
+    /// (its licence city, or "Internet radio"), empty
     /// between stations. Playing whenever the radio is live, as a radio plays static and a station
     /// tuning in; paused only while held (switched on but suspended, by an interruption), so the
     /// lock screen's play resumes it and its pause switches off.
@@ -37,8 +38,8 @@ public extension Radio {
                               isPlaying: isLive)
         }
         func card(_ title: String, _ station: Station) -> NowPlaying {
-            NowPlaying(title: title, artist: String(format: "%.1f MHz · %@", station.frequency, station.licenceCity),
-                       album: station.licenceCity, isPlaying: isLive)
+            NowPlaying(title: title, artist: String(format: "%.1f MHz · %@", station.frequency, station.place),
+                       album: station.place, isPlaying: isLive)
         }
         if let station { return card(station.shownName, station) }
         if let candidate = tuning.candidate, dead.contains(candidate.callSign) {

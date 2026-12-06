@@ -255,7 +255,7 @@ public struct Radio: Sendable {
         if playback != .playing {
             return Display(title: candidate.shownName, subtitle: "Tuning in", lamp: .seeking, bars: 0)
         }
-        return Display(title: candidate.shownName, subtitle: candidate.licenceCity, lamp: .locked,
+        return Display(title: candidate.shownName, subtitle: candidate.place, lamp: .locked,
                        bars: max(1, Int((tuning.strength * 5).rounded())))
     }
 

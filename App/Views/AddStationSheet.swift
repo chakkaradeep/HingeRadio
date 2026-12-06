@@ -3,7 +3,8 @@ import SafariServices
 import SwiftUI
 
 /// The Add sheet: paste a station's own stream link, see that it plays, find the station in the
-/// FCC's list, and add it to the dial. Set in the radio's colours, in text styles, as the About
+/// FCC's list (or, for a station the FCC does not list, give it a name: an internet station, at a
+/// free spot on the dial), and add it to the dial. Set in the radio's colours, in text styles, as the About
 /// card is.
 struct AddStationSheet: View {
     let model: RadioModel
@@ -17,7 +18,7 @@ struct AddStationSheet: View {
     @State private var checkedLink: String?
     @State private var check = Check.idle
     @State private var finding = Finding.idle
-    /// The call sign field, for "Which station is this?".
+    /// The call sign or name field, for "Which station is this?".
     @State private var callSign = ""
     /// Why the last call sign found nothing, under its field.
     @State private var callSignNote: String?
@@ -62,8 +63,8 @@ struct AddStationSheet: View {
     private static let insecure = "This stream isn't secure (http), and iOS won't play it."
     private static let noAnswer = "That link didn't answer. Check it and try again."
     private static let unplayable = "Hinge Radio can't play that link. Check it and try again."
-    private static let notFM = "Hinge Radio can only add FM stations for now."
-    private static let typeACallSign = "Type a call sign such as KEXP."
+    private static let typeACallSign = "Type a call sign such as KEXP, or the station's name."
+    private static let internetNote = "Not in the FCC's list, so it goes on the dial as an internet station, at a free spot."
     private static let fccNoAnswer = "The FCC's list didn't answer. Try again."
 
     var body: some View {
@@ -94,9 +95,14 @@ struct AddStationSheet: View {
         .preferredColorScheme(.light)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: check)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: finding)
-        .onChange(of: link) { _, text in
+        .onChange(of: link) { old, text in
             // Editing the link starts over.
             if text.trimmingCharacters(in: .whitespacesAndNewlines) != checkedLink { reset() }
+            // A whole link pasted into the empty field is checked at once, as if Go were pressed.
+            if old.isEmpty, text.count > 8, text.lowercased().hasPrefix("http") {
+                focus = nil
+                checkLink()
+            }
         }
         .onChange(of: focus) { old, new in
             // Leaving the field with a typed link checks it, as Go does.
@@ -146,39 +152,27 @@ struct AddStationSheet: View {
     private var linkSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             label("Stream link")
-            HStack(spacing: 10) {
-                TextField("https://", text: $link)
-                    .keyboardType(.URL)
-                    .textContentType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .submitLabel(.go)
-                    .focused($focus, equals: .link)
-                    .onSubmit(checkLink)
-                    .padding(.horizontal, 14)
-                    .padding(.trailing, check == .checking ? 30 : 0)
-                    .frame(minHeight: 48)
-                    .background(Face.shade, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Face.ink.opacity(0.25), lineWidth: 1))
-                    .overlay(alignment: .trailing) {
-                        if check == .checking {
-                            ProgressView()
-                                .padding(.trailing, 14)
-                                .accessibilityLabel("Checking the link")
-                        }
+            TextField("https://", text: $link)
+                .keyboardType(.URL)
+                .textContentType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.go)
+                .focused($focus, equals: .link)
+                .onSubmit(checkLink)
+                .padding(.horizontal, 14)
+                .padding(.trailing, check == .checking ? 30 : 0)
+                .frame(minHeight: 48)
+                .background(Face.shade, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Face.ink.opacity(0.25), lineWidth: 1))
+                .overlay(alignment: .trailing) {
+                    if check == .checking {
+                        ProgressView()
+                            .padding(.trailing, 14)
+                            .accessibilityLabel("Checking the link")
                     }
-                    .accessibilityLabel("Stream link")
-                // SwiftUI may call this off the main thread: it takes only the pasted text, a
-                // Sendable value, and hands it to the main actor.
-                PasteButton(payloadType: PastedText.self) { @Sendable items in
-                    guard let text = items.first?.text else { return }
-                    Task { @MainActor in pasted(text) }
                 }
-                .buttonBorderShape(.capsule)
-                .labelStyle(.titleOnly)
-                .controlSize(.large)
-                .tint(Face.ink)
-            }
+                .accessibilityLabel("Stream link")
             linkStatus
         }
     }
@@ -226,26 +220,27 @@ struct AddStationSheet: View {
         }
     }
 
-    /// "Which station is this?": a call sign field and Find, which spins while the FCC is asked.
+    /// "Which station is this?": a call sign or name field and Find, which spins while the FCC is
+    /// asked.
     private func askSection(busy: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Which station is this?")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 10) {
-                TextField("Call sign", text: $callSign)
-                    .textInputAutocapitalization(.characters)
+                TextField("Call sign or name", text: $callSign)
+                    .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
                     .submitLabel(.search)
                     .focused($focus, equals: .callSign)
-                    .onSubmit(findCallSign)
+                    .onSubmit(findStation)
                     .onChange(of: callSign) { callSignNote = nil }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
                     .background(Face.shade, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Face.ink.opacity(0.25), lineWidth: 1))
-                    .accessibilityLabel("Call sign")
-                Button(action: findCallSign) {
+                    .accessibilityLabel("Call sign or name")
+                Button(action: findStation) {
                     ZStack {
                         Text("Find").opacity(busy ? 0 : 1)
                         if busy { ProgressView().tint(Face.face) }
@@ -264,13 +259,20 @@ struct AddStationSheet: View {
         }
     }
 
-    /// The "On the dial" card: the station, its frequency and town, and "Change station".
+    /// The "On the dial" card: the station, its frequency and town ("Internet radio" for an
+    /// internet station, with a line saying why it is one), and "Change station".
     private func onTheDial(_ station: Station) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             label("On the dial")
-            Text("\(station.callSign) · \(Self.mhz(station.frequency)) MHz · \(station.licenceCity)")
+            Text("\(station.name) · \(Self.mhz(station.frequency)) MHz · \(station.place)")
                 .font(.title3.weight(.semibold))
-                .accessibilityLabel("\(station.callSign), \(Self.mhz(station.frequency)) megahertz, \(station.licenceCity)")
+                .accessibilityLabel("\(station.name), \(Self.mhz(station.frequency)) megahertz, \(station.place)")
+            if station.isInternet {
+                Text(Self.internetNote)
+                    .font(.subheadline)
+                    .foregroundStyle(Face.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button {
                 callSign = ""
                 callSignNote = nil
@@ -373,13 +375,6 @@ struct AddStationSheet: View {
         addNote = nil
     }
 
-    /// A link from the paste button: in the field, and checked at once.
-    private func pasted(_ text: String) {
-        link = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        focus = nil
-        checkLink()
-    }
-
     /// Checks the link in the field, unless it was just checked and did not fail ("Check it and
     /// try again" means the same link can be tried again).
     private func checkLink() {
@@ -419,19 +414,38 @@ struct AddStationSheet: View {
         AccessibilityNotification.Announcement(message).post()
     }
 
-    /// "Find": the typed call sign, normalised, looked up; nothing is sent unless it is one.
-    private func findCallSign() {
+    /// "Find": a typed call sign, normalised, is looked up with the FCC; anything else typed is
+    /// the name of an internet station, and nothing is sent.
+    private func findStation() {
         guard case let .plays(stream, _, _) = check else { return }
-        guard let call = typedCallSign(callSign) else {
+        guard let name = typedName(callSign) else {
             note(Self.typeACallSign)
             return
         }
         work?.cancel()
+        guard let call = typedCallSign(name) else {
+            found(internetStation(named: name, stream: stream))
+            return
+        }
         work = Task { await lookUp(call, stream: stream, typed: true) }
     }
 
+    /// An internet station called `name`, at the dial's free spot.
+    private func internetStation(named name: String, stream: URL) -> Station {
+        .internet(named: name, frequency: model.stations.freeFrequency(), stream: stream)
+    }
+
+    private func found(_ station: Station) {
+        finding = .found(station)
+        focus = nil
+        AccessibilityNotification.Announcement(
+            "On the dial: \(station.name), \(Self.mhz(station.frequency)) megahertz, \(station.place)").post()
+    }
+
     /// Looks `call` up with the FCC. A station the stream named that the FCC does not place asks
-    /// "Which station is this?"; a typed one says why it found nothing.
+    /// "Which station is this?". A typed call sign the FCC does not list is an internet station
+    /// (a typo shows as one, with the line saying it is not in the FCC's list); when the FCC does
+    /// not answer, it says so.
     private func lookUp(_ call: String, stream: URL, typed: Bool) async {
         finding = .lookingUp(typed: typed)
         callSignNote = nil
@@ -439,13 +453,13 @@ struct AddStationSheet: View {
         guard !Task.isCancelled, case .plays(stream, _, _) = check else { return }
         switch result {
         case let .found(station):
-            finding = .found(station)
-            focus = nil
-            AccessibilityNotification.Announcement(
-                "On the dial: \(station.callSign), \(Self.mhz(station.frequency)) megahertz, \(station.licenceCity)").post()
+            found(station)
         case .notFM:
-            finding = .asking
-            if typed { note(Self.notFM) }
+            if typed {
+                found(internetStation(named: call, stream: stream))
+            } else {
+                finding = .asking
+            }
         case .noAnswer:
             finding = .asking
             if typed { note(Self.fccNoAnswer) }
@@ -486,17 +500,7 @@ struct AddStationSheet: View {
     }
 }
 
-/// What the paste button takes: a link, or text holding one.
-private struct PastedText: Transferable, Sendable {
-    let text: String
-
-    static var transferRepresentation: some TransferRepresentation {
-        ProxyRepresentation(importing: { (url: URL) in PastedText(text: url.absoluteString) })
-        ProxyRepresentation(importing: { (text: String) in PastedText(text: text) })
-    }
-}
-
-/// The directory site, in Safari inside the app.
+/// Radio Browser's page, in Safari inside the app.
 private struct SafariView: UIViewControllerRepresentable {
     let url: URL
 

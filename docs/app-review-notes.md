@@ -3,7 +3,7 @@ Hinge Radio is an FM radio for the iPhone Duo. It ships with no stations and no 
 To try it (about a minute):
 
 1. Hold the phone upright. On an iPhone without a hinge the app shows the whole radio at once: the dial on the upper half of the screen, the speaker and a row of keys on the lower half. (On an iPhone Duo, use the half-open pose, the screen bent partly open and upright, or lay it open flat. Turned on its side, any iPhone shows a standby face where stations can't be added, and so does an iPhone Duo folded shut or stood as a tent.) With no stations, the dial says "NO STATIONS YET" and one wide key under the speaker reads "＋ Add a station". Tap it.
-2. Tap Paste, or type this link in the Stream link field:
+2. Paste or type this link in the Stream link field:
 
    https://kexp.streamguys1.com/kexp160.aac
 
@@ -11,7 +11,7 @@ To try it (about a minute):
 3. The app checks the link. A green lamp says "Plays · AAC, 162 kbps", and the station shows as "KEXP · 90.3 MHz · Seattle". The call sign and town come from the FCC's public list of licensed stations (one call sign is sent to the FCC; nothing about the person is).
 4. Tap Add. KEXP lands on the dial at 90.3 and in the preset row. Roll the volume wheel up (or tap it) to turn the radio on.
 
-Pasting a link to a web page, such as https://www.kexp.org/, shows "That's a web page, not a stream. Look for a Listen or Streaming page on the station's website." Links that are plain http are refused, and only FM stations can be added.
+Pasting a link to a web page, such as https://www.kexp.org/, shows "That's a web page, not a stream. Look for a Listen or Streaming page on the station's website." Links that are plain http are refused. A stream that is not a licensed FM station can be added too: when the sheet asks "Which station is this?", type a name instead of a call sign, and it goes on the dial at a free spot, labelled "Internet radio".
 
 "Need help finding a station?" on the Add sheet opens, in an in-app browser, https://www.radio-browser.info/states: Radio Browser, a community-run directory of radio stations, listed by state. It is not ours and the app sends it nothing about the person; the address is fixed. A station's page there shows its website and its stream links. The app plays nothing from that page: a person copies a link, pastes it into the Add sheet, and it is checked like any other.
 
