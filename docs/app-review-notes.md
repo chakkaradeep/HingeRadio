@@ -2,7 +2,7 @@ Hinge Radio is an FM radio for the iPhone Duo. It ships with no stations and no 
 
 To try it (about a minute):
 
-1. Open the radio (the half-open pose: the screen bent partly open, upright). With no stations, the dial says "No stations yet" and one key under the speaker reads "＋ Add a station". Tap it.
+1. Hold the phone upright. On an iPhone without a hinge the app shows the whole radio at once: the dial on the upper half of the screen, the speaker and a row of keys on the lower half. (On an iPhone Duo, use the half-open pose, the screen bent partly open and upright, or lay it open flat. Turned on its side, any iPhone shows a standby face where stations can't be added, and so does an iPhone Duo folded shut or stood as a tent.) With no stations, the dial says "No stations yet" and one wide key under the speaker reads "＋ Add a station". Tap it.
 2. Tap Paste, or type this link in the Stream link field:
 
    https://kexp.streamguys1.com/kexp160.aac
