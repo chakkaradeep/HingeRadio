@@ -56,7 +56,7 @@ The phone has five poses. The app works out which one from the hinge angle, whic
 | Pose | How the phone is | What the app shows | Sound |
 |---|---|---|---|
 | Flex | Partly folded, inner screen, upright | The full radio, with the preset row and the badge's "About the dial" card | Plays |
-| Book | Partly folded, inner screen, on its side | Standby face: station name, the line under it, power and tuned lamps, frequency, speaker grille, the Hinge Radio badge, and the volume and tuning wheels at the right edge | Plays |
+| Book | Partly folded, inner screen, on its side | Standby face: station name, the line under it, power, tuned and muting lamps, frequency, speaker grille, the Hinge Radio badge, and the volume and tuning wheels at the right edge | Plays |
 | Tent | Partly folded, outer screen | The same standby face | Plays |
 | Flat | Fully open | The tall dial, with the preset row | Plays |
 | Shut | Closed | The same standby face | Plays |
@@ -113,12 +113,13 @@ The badge and the app icon are drawn by `tools/build_badge.py`; their letters ar
 
 A long press on the badge opens a sheet, "About the dial", with a Done button. It says where the stations and frequencies come from (the FCC's public list of licensed stations, which gives their frequency and town), where the streams come from (the person adds them, from each station's own website, and Hinge Radio plays them from the station and keeps no copy), the lettering (Yellowtail), and that the station names belong to their broadcasters and the app is not affiliated with them. It is set in the face's colours and its text follows the text-size setting. It sits on the lower half, clear of the fold, and goes away by itself when the phone leaves flex. To VoiceOver the badge still reads "Hinge Radio", with an "About the dial" action.
 
-The top half is the dial: the badge, the name "Hinge Radio", the needle, a row of dots for the stations (dots only on the half-open dial; the fully open tall dial keeps its names and tape), then the station name with its frequency beside it and two small lamps with their names printed beside them:
+The top half is the dial: the badge, the name "Hinge Radio", the needle, a row of dots for the stations (dots only on the half-open dial; the fully open tall dial keeps its names and tape), then the station window, in two rows: the station name with its frequency beside it, then the line under the name with three small lamps beside it, each with its name printed beside it:
 
 - POWER is red while the radio is on and unlit when it is off.
 - TUNED is green while a station plays, glows dimly green while one tunes in, and is unlit off a station.
+- MUTING is amber while muting and the radio are both on. Its name is in dark ink while muting is on, also with the radio off, and grey while it is off. A tap on the lamp or its name switches it.
 
-Switched off, the space for the station name is empty: the unlit POWER lamp says it is off. The dial and the frequency dim; the grille stays as it is. Switched on, the line under the name says the same thing as the lamps in words ("Static", "Tuning in", "No signal" or the station's city, and "Paused" while a call or an alarm holds the radio). VoiceOver reads the lamps as "Power, on" or "Power, off" and "Tuned, <station>", "Tuning in, <station>" or "Not tuned". The top half does not respond to touch, except for the long press on the badge.
+Switched off, the space for the station name is empty: the unlit POWER lamp says it is off. The dial and the frequency dim; the grille stays as it is. Switched on, the line under the name says the same thing as the lamps in words ("Static", "Tuning in", "No signal" or the station's city, and "Paused" while a call or an alarm holds the radio). VoiceOver reads the name, the line under it, the frequency, then the lamps: "Power, on" or "Power, off", "Tuned, <station>", "Tuning in, <station>" or "Not tuned", and the button "Muting" with the value "on" or "off". The top half does not respond to touch, except for the long press on the badge and a tap on the MUTING lamp or its name.
 
 The needle follows the tuning wheel on every move, near a station too, and the frequency under it changes with it. Inside a station's zone the station is locked and its name shows while the needle sits a little either side of the mark. When you let go slowly the needle eases onto the mark in about a fifth of a second, quietly (no ticks). A finger resting on the wheel stops a glide under it.
 
@@ -140,7 +141,7 @@ Each control ticks or clicks like a mechanical one, with a small sound and a mat
 
 Running silently (below) silences these sounds too; the taps you feel still happen.
 
-MUTING is a third lamp, after POWER and TUNED. Lit, it silences the static and the tuning whistle between stations, as the muting switch on an old hi-fi tuner did. Stations still fade in as you tune to them, and the wheel ticks and the lock click stay. The lamp is amber. Tap the lamp or its name to switch it; it works with the radio off too. The name is in dark ink while muting is on, and grey while it is off; the lamp itself lights only while the radio is on. The setting is remembered and starts off.
+MUTING is a third lamp, after POWER and TUNED. Lit, it silences the static and the tuning whistle between stations, and the faint hiss under a tuned station, as the muting switch on an old hi-fi tuner did. Stations still fade in as you tune to them, and the wheel ticks and the lock click stay. The lamp is amber. Tap the lamp or its name to switch it; it works with the radio off too. The name is in dark ink while muting is on, and grey while it is off; the lamp itself lights only while the radio is on. The setting is remembered and starts off.
 
 With the radio off, the tick and static engine and the audio session rest 2 seconds after the last tick, click or touch. They wake on the next touch of a wheel or the preset row, or on power-on. The first tick after a wake can come a few milliseconds late or be lost. The player is checked every 0.1 second only while a station is wanted or playing.
 

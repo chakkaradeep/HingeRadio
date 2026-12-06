@@ -2,7 +2,7 @@ import SwiftUI
 import RadioCore
 
 /// The lid: the badge and the radio's name, the dial glass, then the station window with the frequency
-/// and the power and tuned lamps. A long press on the badge opens "About the dial".
+/// and the power, tuned and muting lamps. A long press on the badge opens "About the dial".
 struct DialView: View {
     let model: RadioModel
     let em: CGFloat

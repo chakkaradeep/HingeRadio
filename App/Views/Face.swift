@@ -13,6 +13,8 @@ enum Face {
     /// The tuned lamp, lit: a signal green, 3.6:1 against `face`.
     static let lampGreen = Color(hex: 0x17913F)
     /// The muting lamp, lit: a warm amber, apart from the lamp red and the needle's orange.
+    /// About 1.8:1 against `face`, below the green's 3.6:1 and the red's 4.4:1. The lit state is also carried
+    /// by the label's ink and the VoiceOver value, so colour is not the only signal.
     static let lampAmber = Color(hex: 0xF2A516)
 
     /// One em, as in the web mock: 5.8% of the screen half's width.
