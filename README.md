@@ -232,43 +232,13 @@ Where to look for a stream, for people who cannot find one, is next.
 
 "Need help finding a station?" on the Add sheet opens `https://www.radio-browser.info/states` in an in-app browser: Radio Browser's stations, listed by state. Each station there shows its website and its stream links, so a person can copy a link and paste it into the Add sheet. Radio Browser is a community-run directory, not ours; the app only opens the page, and nothing about the person goes with it (the address is fixed, in `App/DirectoryLink.swift`). The page lists stations that Radio Browser's users have entered, not every licensed station, and a link copied from it still goes through the same check as any other.
 
-### The earlier directory site (not used)
-
-The app no longer opens the directory below. Its files are still in the repository, and could be removed.
-
-The directory is a web page for people who cannot find a station in the app: "Need help finding a station?" on the Add sheet opens it in an in-app browser. You search by call sign, town or state, and each station links to its own website, where the station's listening page is. It is in `site/` (`index.html`, `style.css`, `app.js` and the data in `stations.json`). It plays nothing. The page only loads its own `stations.json`.
-
-It lists a US FM station only if it has an official website. It never lists a streaming company, a directory, a social media page, a site on the same host as the station's stream, or an iHeart player page (`/live/`). A Google redirect is unwrapped to the real site. A station with no website that passes these rules is left out, and so is any station that Radio Browser does not name. The current build keeps 1,602 stations. Radio Browser names only about 2,300 FCC stations, so many licensed stations are not listed. The corrections file can add a station's website by hand.
-
-Where the data comes from: the FCC's list of licensed FM and low-power FM stations gives each call sign, frequency, town and state. Radio Browser gives each station's website. It is used here, at build time, to find websites only; the app never asks Radio Browser anything. A station is matched by its call sign, and by its state or its frequency.
-
-To rebuild it (needs the internet; standard library only):
-
-```
-python3 tools/build_directory.py fetch     # download the FCC list and Radio Browser's US stations into tools/cache/
-python3 tools/build_directory.py build     # match them and write site/stations.json
-```
-
-`tools/cache/` is not committed. The FCC currently answers the download with HTTP 403. When that happens, `fetch` warns, keeps the FCC list already in `tools/cache/fcc-all.txt` and carries on; with no cached list it stops. The current build used an FCC list downloaded by hand on 2026-12-05 and saved as `tools/cache/fcc-all.txt`.
-
-Corrections are in `tools/directory-corrections.json`, one entry per call sign. All keys are optional:
-
-- `website`: use this address. It goes through the same rules as any other.
-- `listsLinks`: the site lists links to other players. The page says so beside the link.
-- `exclude`: leave this station out.
-- `note`: free text for the next person. The build ignores it.
-
-It is published with GitHub Pages by `.github/workflows/pages.yml`. Nothing is built there: the committed `site/` is published as it is, whenever `site/` changes on `main` (or when the workflow is run by hand). The owner sets Settings, Pages, Source to "GitHub Actions" once. The address is `https://<owner>.github.io/HingeRadio/`.
-
-
 ## Tests
 
 ```
 swift test --package-path Packages/RadioCore          # 227 tests
-python3 -m unittest discover -s tools                 # 17 tests
 ```
 
-On 2026-12-05, on the add-a-station branch, the Swift suite passed 227 of 227 and the Python suite 17 of 17 (all of them for `build_directory.py`; `build_stations.py` and its tests are gone). The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), the tap on the folded face's name (the next station, round the ends, nowhere with one station or none), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
+On 2026-12-05, on the add-a-station branch, the Swift suite passed 227 of 227. There is no Python suite any more: its tests were all for the directory site's builder, which is gone (see the note of that date below), and `build_stations.py` went before it. `tools/build_badge.py`, which draws the badge, has no tests. The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), the tap on the folded face's name (the next station, round the ends, nowhere with one station or none), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
 
 
 The dated sections that follow, up to "What was checked in the earlier acceptance passes", are a record of past checks. They describe earlier builds that had bundled city bands (and, later, HERE). The band switch, the cities, HERE and the plain-http allowance they mention are gone. Their text is left as it was.
@@ -461,6 +431,8 @@ Then two more, also seen on the simulator only:
 
 - The Paste button is gone; the link field runs the full width. A link pasted into the empty field is checked at once.
 - Internet stations. `https://www.radiomast.io/reference-streams.m3u` (a test stream, "Plays · MP3, 128 kbps") with the name "Radiomast" went on the dial at 97.9 as "Radiomast · Internet radio", and played with TUNED lit. "Radiomast Test" then KEXP gave a row of RADIOMAST TEST and KEXP, each its own width; in flat the tall dial printed "RADIOMAST…" beside its dot. Screenshot 83 still shows the field as "Call sign".
+
+The earlier directory site is gone: `site/`, its builder `tools/build_directory.py` with its tests and corrections file, and the GitHub Pages workflow that published it. The app had stopped linking to it when "Need help finding a station?" moved to Radio Browser. It was never published: GitHub Pages was not turned on for the repository, and the one run of the workflow, on the push of this branch to `main`, failed at its first Pages step.
 
 Then a quick way to change station with the phone shut:
 
