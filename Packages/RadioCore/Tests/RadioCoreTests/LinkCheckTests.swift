@@ -80,3 +80,23 @@ private let secure = url("https://example.org/live")
     #expect(text.utf8.count == playlistByteLimit)
     #expect(playlistEntries(text) == [URL(string: "https://a.example/live")!])
 }
+
+@Test func hlsMasterPlaylistIsHLS() {
+    let text = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-STREAM-INF:BANDWIDTH=128000,CODECS=\"mp4a.40.2\"\nchunklist_128.m3u8\n"
+    #expect(isHLS(text))
+}
+
+@Test func hlsMediaPlaylistIsHLS() {
+    let text = "#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:10.0,\nhttps://a.example/seg1.aac\n"
+    #expect(isHLS(text))
+}
+
+@Test func plainM3UIsNotHLS() {
+    #expect(!isHLS("#EXTM3U\n#EXTINF:-1,KEXP\nhttps://a.org/1\nhttp://b.org/2\n"))
+    #expect(!isHLS("https://a.org/1\nhttps://b.org/2\n"))
+    #expect(!isHLS("[playlist]\nFile1=https://a.org/1\nNumberOfEntries=1\n"))
+}
+
+@Test func emptyTextIsNotHLS() {
+    #expect(!isHLS(""))
+}

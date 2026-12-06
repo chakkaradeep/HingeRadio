@@ -69,6 +69,14 @@ public func playlistEntries(_ text: String) -> [URL] {
     return Array(urls.prefix(10))
 }
 
+/// Whether a playlist's text is an HLS stream rather than a list of links: a line with an
+/// `#EXT-X-` tag (`#EXT-X-STREAM-INF`, `#EXT-X-TARGETDURATION`). Some servers send HLS as
+/// `audio/mpegurl` or `audio/x-mpegurl`, the types of a plain `.m3u`.
+public func isHLS(_ text: String) -> Bool {
+    text.split(whereSeparator: \.isNewline)
+        .contains { $0.trimmingCharacters(in: .whitespaces).uppercased().hasPrefix("#EXT-X-") }
+}
+
 /// The first number in an `icy-br` header ("160" or "160,128"); positive values only.
 public func bitrate(icyBR: String?) -> Int? {
     guard let first = icyBR?.split(separator: ",").first,

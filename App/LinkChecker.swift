@@ -54,7 +54,7 @@ actor LinkChecker {
         case let .answered(kind, _, response, body):
             switch kind {
             case .playlist:
-                result = await checkPlaylist(await readAll(body))
+                result = await checkPlaylist(await readAll(body), from: url, response: response)
             case let .stream(format):
                 result = .plays(stream: url, format: format,
                                 kbps: bitrate(icyBR: response?.value(forHTTPHeaderField: "icy-br")),
@@ -162,9 +162,16 @@ actor LinkChecker {
     }
 
     /// The first entry of a playlist that plays as a stream, tried in order. An entry that is
-    /// itself a playlist counts as unplayable: one level only.
-    private func checkPlaylist(_ data: Data) async -> LinkResult {
-        let entries = playlistEntries(playlistText(data))
+    /// itself a playlist counts as unplayable: one level only. A playlist that is HLS, sent as
+    /// `audio/mpegurl` or `audio/x-mpegurl`, is the stream: `url` plays as it is.
+    private func checkPlaylist(_ data: Data, from url: URL, response: HTTPURLResponse?) async -> LinkResult {
+        let text = playlistText(data)
+        if isHLS(text) {
+            return .plays(stream: url, format: "HLS",
+                          kbps: bitrate(icyBR: response?.value(forHTTPHeaderField: "icy-br")),
+                          named: icyStation(response?.value(forHTTPHeaderField: "icy-name")))
+        }
+        let entries = playlistEntries(text)
         guard !entries.isEmpty else { return .unplayable }
         var results: [LinkResult] = []
         for entry in entries {
