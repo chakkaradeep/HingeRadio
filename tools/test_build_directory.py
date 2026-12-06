@@ -32,3 +32,50 @@ class ParseFCCTests(unittest.TestCase):
         self.assertEqual(bd.title_town("SEATTLE"), "Seattle")
         self.assertEqual(bd.title_town("WINSTON-SALEM"), "Winston-Salem")
         self.assertEqual(bd.title_town("ST. PAUL"), "St. Paul")
+
+
+def rb(name, homepage, url="https://ice.example-stream.net/live.mp3", state="Washington", clicks=0):
+    return {"name": name, "homepage": homepage, "url": url, "url_resolved": url,
+            "state": state, "clickcount": clicks}
+
+KEXP = {"call": "KEXP", "frequency": 90.3, "town": "Seattle", "state": "WA"}
+KING = {"call": "KING", "frequency": 98.1, "town": "Seattle", "state": "WA"}
+
+class WebsiteTests(unittest.TestCase):
+    def test_clean_website_rules(self):
+        s = ["https://kexp.streamguys1.com/kexp160.aac"]
+        self.assertEqual(bd.clean_website("https://www.kexp.org/", s), "https://www.kexp.org/")
+        self.assertEqual(bd.clean_website("www.kexp.org", s), "https://www.kexp.org/")
+        self.assertIsNone(bd.clean_website("https://kexp.streamguys1.com/", s))        # same host as a stream
+        self.assertIsNone(bd.clean_website("https://player.amperwave.net/123", s))      # streaming company
+        self.assertIsNone(bd.clean_website("https://www.facebook.com/kexp", s))         # social media
+        self.assertIsNone(bd.clean_website("http://example.org:8000/", s))              # a port: a stream server
+        self.assertIsNone(bd.clean_website("https://example.org/live.m3u", s))
+        self.assertIsNone(bd.clean_website("ftp://example.org/", s))
+        self.assertIsNone(bd.clean_website("", s))
+
+    def test_call_sign_must_be_a_whole_word_with_state_or_frequency(self):
+        directory = [rb("Kings Radio", "https://kings.example.org/"),
+                     rb("KING 98.1 Classical", "https://www.king.org/", state="")]
+        self.assertEqual(bd.website_for(KING, directory), "https://www.king.org/")
+        self.assertIsNone(bd.website_for(KING, [rb("KING FM", "https://other.example.org/", state="Texas")]))
+
+    def test_most_listened_entry_wins(self):
+        directory = [rb("KEXP 90.3", "https://a.example.org/", clicks=3),
+                     rb("KEXP Seattle", "https://www.kexp.org/", clicks=900)]
+        self.assertEqual(bd.website_for(KEXP, directory), "https://www.kexp.org/")
+
+    def test_entries_apply_corrections_and_drop_stations_without_a_website(self):
+        corrections = {"KING": {"website": "https://www.king.org/"},
+                       "KEXP": {"listsLinks": True},
+                       "KUOW": {"exclude": True}}
+        fcc = [KING, KEXP, {"call": "KUOW", "frequency": 94.9, "town": "Seattle", "state": "WA"},
+               {"call": "KNON", "frequency": 89.3, "town": "Dallas", "state": "TX"}]
+        directory = [rb("KEXP 90.3", "https://www.kexp.org/"), rb("KUOW 94.9", "https://www.kuow.org/")]
+        out = bd.directory_entries(fcc, directory, corrections)
+        self.assertEqual([e["call"] for e in out], ["KEXP", "KING"])
+        self.assertEqual(out[0], {"call": "KEXP", "frequency": 90.3, "town": "Seattle", "state": "WA",
+                                  "website": "https://www.kexp.org/", "listsLinks": True})
+        self.assertNotIn("listsLinks", out[1])
+        for e in out:
+            self.assertLessEqual(set(e), {"call", "frequency", "town", "state", "website", "listsLinks"})
