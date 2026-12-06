@@ -167,6 +167,22 @@ import UIKit
         return true
     }
 
+    /// A swipe on the standby face: to the next station up or down the band, going round the
+    /// ends (see `Radio.switchTarget`), as a glide that lands with one lock click, or a jump when
+    /// `animated` is false. False when there is nowhere to go.
+    @discardableResult
+    func switchStation(up: Bool, animated: Bool) -> Bool {
+        guard let target = radio.switchTarget(up: up) else { return false }
+        wake()
+        if animated {
+            glide(toPosition: target)
+        } else {
+            tune(toPosition: target)
+            rememberDial()
+        }
+        return true
+    }
+
     /// `nil, nil` when the phone has no hinge.
     func hinge(angle: Double?, status: HingeStatus?) {
         guard !(angle?.isNaN ?? false) else { return }     // never store a not-a-number angle

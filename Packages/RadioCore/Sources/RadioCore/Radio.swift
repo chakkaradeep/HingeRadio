@@ -202,6 +202,17 @@ public struct Radio: Sendable {
         return up ? nextMark(above: from, marks: marks) : nextMark(below: from, marks: marks)
     }
 
+    /// Where a swipe on the standby face goes: the next station up or down the band, as
+    /// `stepTarget`, but going round the ends: past the highest station, the lowest, and past the
+    /// lowest, the highest. Nil with no stations, or with one station that the needle is already on.
+    public func switchTarget(up: Bool) -> Double? {
+        if let next = stepTarget(up: up) { return next }
+        let marks = scale.marks.map(\.position)
+        guard let round = up ? marks.min() : marks.max() else { return nil }
+        let from = settleTarget ?? tuning.needle
+        return abs(round - from) < 1e-9 ? nil : round
+    }
+
     /// Marks a station "No signal" at `now` (the caller's clock, the same one it passes to
     /// `retryDeadUnderNeedle`). Marked again, its minute starts afresh.
     public mutating func markDead(_ callSign: String, at now: TimeInterval = 0) {

@@ -514,3 +514,48 @@ private func mark(_ radio: Radio, _ call: String) -> Double? {
     radio.markDead("KSEA")
     #expect(radio.nowPlaying?.album == "KSEA City")          // "No signal" still names its town
 }
+
+// MARK: - Swiping the standby face
+
+private let trio = [station("KAAA", 90.0), station("KBBB", 95.0), station("KCCC", 100.0)]
+
+@Test func switchGoesToTheNextStationLikeAStep() {
+    var radio = Radio(stations: trio)
+    let marks = radio.scale.marks.map(\.position)
+    radio.tune(toPosition: marks[1])
+    #expect(radio.switchTarget(up: true) == marks[2])
+    #expect(radio.switchTarget(up: false) == marks[0])
+}
+
+@Test func switchGoesRoundTheEnds() {
+    var radio = Radio(stations: trio)
+    let marks = radio.scale.marks.map(\.position)
+    radio.tune(toPosition: marks[2])
+    #expect(radio.switchTarget(up: true) == marks[0])
+    radio.tune(toPosition: marks[0])
+    #expect(radio.switchTarget(up: false) == marks[2])
+}
+
+@Test func switchFromStaticPastTheLastStationGoesToTheFirst() {
+    var radio = Radio(stations: trio)
+    let marks = radio.scale.marks.map(\.position)
+    radio.tune(toPosition: min(1, marks[2] + 0.2))
+    #expect(radio.tuning.locked == nil)
+    #expect(radio.switchTarget(up: true) == marks[0])
+    #expect(radio.switchTarget(up: false) == marks[2])
+}
+
+@Test func switchWithOneStationOnItGoesNowhere() {
+    var radio = Radio(stations: [station("KAAA", 90.0)])
+    let mark = radio.scale.marks[0].position
+    radio.tune(toPosition: mark)
+    #expect(radio.switchTarget(up: true) == nil)
+    #expect(radio.switchTarget(up: false) == nil)
+    radio.tune(toPosition: min(1, mark + 0.3))
+    #expect(radio.switchTarget(up: true) == mark)
+}
+
+@Test func switchWithNoStationsGoesNowhere() {
+    let radio = Radio(stations: [])
+    #expect(radio.switchTarget(up: true) == nil)
+}

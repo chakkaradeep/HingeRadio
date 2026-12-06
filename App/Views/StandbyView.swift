@@ -8,12 +8,19 @@ import RadioCore
 /// empty; the badge, low on the face, and the speaker grille stay. `twoPanels` splits them left
 /// and right of a vertical fold, the wheels on the right.
 ///
+/// A sideways swipe anywhere on the face but the wheels changes station: left to the next one up
+/// the band, right to the next one down, going round the ends (`RadioModel.switchStation`). Beside
+/// the lamps, a dot per station in dial order shows where the needle is among them, the locked
+/// one in the needle's orange.
+///
 /// Sizes come from the screen's short side, so the name and the frequency stay the two biggest
 /// things and read from across a room. It lays itself out from the size it is given, so the outer
 /// screen looks right whichever way up it reports.
 struct StandbyView: View {
     let model: RadioModel
     let twoPanels: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The width the frequency has, beside the wheels.
     @State private var frequencySlot: CGFloat = 0
@@ -91,6 +98,18 @@ struct StandbyView: View {
             }
         }
         .foregroundStyle(Face.ink)
+        // The wheels' own drags come first: a swipe that starts on a wheel rolls it.
+        .contentShape(Rectangle())
+        .gesture(swipe)
+    }
+
+    /// Sideways, at least 50 pt and mostly across, to the next station that way.
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 24).onEnded { value in
+            let across = value.translation.width, down = value.translation.height
+            guard abs(across) >= 50, abs(across) > 1.5 * abs(down) else { return }
+            model.switchStation(up: across < 0, animated: !reduceMotion)
+        }
     }
 
     /// The book face's tuning wheel: a little taller than flex's, not the panel's full height.
@@ -170,8 +189,43 @@ struct StandbyView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityHidden(model.display.subtitle.isEmpty)
-            LampPair(powerOn: model.radio.powerOn, display: model.display, lampSize: metrics.lamp,
-                     glow: 0.6 * metrics.lamp, labelSize: max(13, 0.8 * metrics.unit), spacing: 1.4 * metrics.lamp)
+            let lamps = LampPair(powerOn: model.radio.powerOn, display: model.display, lampSize: metrics.lamp,
+                                 glow: 0.6 * metrics.lamp, labelSize: max(13, 0.8 * metrics.unit),
+                                 spacing: 1.4 * metrics.lamp)
+            // The dots beside the lamps where they fit, else on a line under them.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: metrics.lamp) {
+                    lamps
+                    Spacer(minLength: 0)
+                    stationDots(metrics)
+                }
+                VStack(alignment: .leading, spacing: metrics.gap) {
+                    lamps
+                    stationDots(metrics)
+                }
+            }
+        }
+    }
+
+    /// A dot per station in dial order, the locked one larger and in the needle's orange. None
+    /// with fewer than two stations, where there is nowhere to swipe to.
+    @ViewBuilder
+    private func stationDots(_ metrics: Metrics) -> some View {
+        let marks = model.radio.scale.marks
+        if marks.count > 1 {
+            let locked = model.radio.lockToShow?.callSign
+            let dot = 0.36 * metrics.lamp
+            HStack(spacing: 0.75 * dot) {
+                ForEach(marks, id: \.station.callSign) { mark in
+                    let on = mark.station.callSign == locked
+                    Circle()
+                        .fill(on ? Face.needle : Face.ink.opacity(0.28))
+                        .frame(width: on ? 1.3 * dot : dot, height: on ? 1.3 * dot : dot)
+                }
+            }
+            .frame(height: metrics.lamp)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: locked)
+            .accessibilityHidden(true)
         }
     }
 
