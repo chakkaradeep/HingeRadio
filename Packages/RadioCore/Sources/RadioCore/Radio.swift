@@ -16,24 +16,23 @@ public struct Display: Sendable, Equatable {
     }
 }
 
-/// Where the radio was left: its band and needle position (0...1). Power and volume are not kept:
-/// the radio always opens switched off.
+/// Where the radio was left: the locked station's call sign (nil in static) and the needle
+/// position (0...1). Power and volume are not kept: the radio always opens switched off.
 public struct Remembered: Sendable, Equatable {
-    public let band: String
+    public let station: String?
     public let position: Double
 
-    public init(band: String, position: Double) {
-        self.band = band
+    public init(station: String?, position: Double) {
+        self.station = station
         self.position = position
     }
 }
 
-/// Volume wheel, pose, city and failed stations, on top of a `Tuner`. The wheel is power and
-/// loudness in one; the pose never affects sound.
+/// Volume wheel, pose, the person's stations and failed stations, on top of a `Tuner`. The wheel
+/// is power and loudness in one; the pose never affects sound.
 public struct Radio: Sendable {
-    /// The bands. Fixed, but for HERE, whose stations and name follow `setHereStations`.
-    public private(set) var cities: [City]
-    public private(set) var cityID: String
+    /// The person's stations, in frequency order: the dial (`setStations`).
+    public private(set) var stations: [Station]
     /// Where the wheel clicks on.
     public static let wheelOnFrom = 0.15
     /// One ridge on the tuning wheel: 1/160 of the band, about 0.13 MHz.
@@ -55,10 +54,6 @@ public struct Radio: Sendable {
     public static let deadRetryDelay: TimeInterval = 60
     /// The position (0...1) last tuned to; the needle shows it.
     public private(set) var position = 0.5
-    /// How the search for HERE's stations is going; shown only while HERE is the selected band.
-    public private(set) var hereStatus = HereStatus.idle
-    /// True while the needle sweeps the dial looking for HERE's stations.
-    public private(set) var isScanning = false
 
     private let config: DialConfig
     private let poseConfig: PoseConfig
@@ -67,35 +62,35 @@ public struct Radio: Sendable {
     /// When each station in `dead` was marked, on the caller's clock (`markDead`).
     private var deadSince: [String: TimeInterval] = [:]
 
-    /// `here` adds the HERE band first, before the bundled cities. The radio opens switched off, on
-    /// `band` at `position` where it was left (see `remembered`), with the needle settled on a
-    /// station locked there. A band not in this build opens as a first launch does: on the first
-    /// bundled city, mid-dial, ignoring the position, which was another band's. A position that is
-    /// not a finite number in 0...1, or none, opens mid-dial. With nothing remembered the radio
-    /// opens on the first bundled city, never on HERE.
-    public init(file: StationFile, config: DialConfig = DialConfig(), poseConfig: PoseConfig = PoseConfig(),
-                here: Bool = false, band: String? = nil, position: Double? = nil) {
-        let cities = (here ? [City(id: hereID, name: hereName, key: "HERE", stations: [])] : []) + file.cities
-        let opening = band.flatMap { band in cities.first { $0.id == band } }
-        self.cities = cities
-        cityID = opening?.id ?? file.cities.first?.id ?? ""
+    /// Opens switched off. On the remembered `station` (a call sign) when it is in `stations`;
+    /// else at `position` when that is a finite number in 0...1; else on the first station by
+    /// frequency; else, with no stations, mid-dial. Whatever is locked there, the needle starts
+    /// settled on its mark.
+    public init(stations: [Station], config: DialConfig = DialConfig(), poseConfig: PoseConfig = PoseConfig(),
+                station: String? = nil, position: Double? = nil) {
+        let dial = Self.inFrequencyOrder(stations)
+        self.stations = dial
         self.config = config
         self.poseConfig = poseConfig
-        tuner = Tuner(stations: (opening ?? file.cities.first)?.stations ?? [], config: config)
+        tuner = Tuner(stations: dial, config: config)
         tuning = tuner.state
-        if opening != nil, let position, position.isFinite, (0...1).contains(position) {
-            self.position = position
+        if let station, let mark = markPosition(of: station) {
+            tune(toPosition: mark)
+        } else if let position, position.isFinite, (0...1).contains(position) {
+            tune(toPosition: position)
+        } else {
+            tune(toPosition: scale.marks.first?.position ?? 0.5)
         }
-        tune(toPosition: self.position)
         settleOnLockedStation()                 // the needle starts on the station, not beside it
     }
 
-    /// What to keep of where the radio is, to open there next time: the band and the needle. Nil
-    /// while HERE's sweep moves the needle, which is not where anyone left it, and with no band.
-    public var remembered: Remembered? {
-        guard !isScanning, !cityID.isEmpty else { return nil }
-        return Remembered(band: cityID, position: position)
+    /// What to keep of where the radio is, to open there next time: the locked call sign and the
+    /// needle.
+    public var remembered: Remembered {
+        Remembered(station: tuning.locked?.callSign, position: position)
     }
+
+    public var hasStations: Bool { !stations.isEmpty }
 
     public var scale: DialScale { tuner.scale }
     public var powerOn: Bool { wheel >= Self.wheelOnFrom }
@@ -106,16 +101,11 @@ public struct Radio: Sendable {
     }
     public var isLive: Bool { powerOn && !isSuspended }
 
-    /// Whether the scan is what the owner sees and feels: no station shows, plays or clicks, while
-    /// the static and the ticks go on.
-    public var isScanningHere: Bool { isScanning && cityID == hereID }
-
-    /// The locked station, for a face to show; nil while HERE's sweep passes its stations.
-    public var lockToShow: Station? { isScanningHere ? nil : tuning.locked }
+    /// The locked station, for a face to show.
+    public var lockToShow: Station? { tuning.locked }
 
     public var station: Station? {
-        guard isLive, !isScanningHere,
-              let candidate = tuning.candidate, !dead.contains(candidate.callSign) else { return nil }
+        guard isLive, let candidate = tuning.candidate, !dead.contains(candidate.callSign) else { return nil }
         return candidate
     }
 
@@ -131,32 +121,32 @@ public struct Radio: Sendable {
 
     public mutating func setSuspended(_ suspended: Bool) { isSuspended = suspended }
 
-    /// Choosing HERE, even while on it, tries its stations afresh: none of them is dead.
-    public mutating func selectCity(_ id: String) {
-        guard let city = cities.first(where: { $0.id == id }) else { return }
-        if id == hereID { revive(city.stations.map(\.callSign)) }
-        cityID = id
-        tuner = Tuner(stations: city.stations, config: config)
-        tune(toPosition: position)
+    /// Replaces the dial with `stations` (put in frequency order). The needle stays on the locked
+    /// station when it is still there; otherwise it settles on the station nearest where it was;
+    /// with no stations it goes mid-dial. Stations that left are no longer dead. The same stations
+    /// change nothing. The needle jumps: easing it is the app's business.
+    public mutating func setStations(_ stations: [Station]) {
+        let dial = Self.inFrequencyOrder(stations)
+        guard dial != self.stations else { return }
+        let locked = tuning.locked?.callSign
+        let from = position
+        self.stations = dial
+        tuner = Tuner(stations: dial, config: config)
+        revive(dead.subtracting(dial.map(\.callSign)))
+        if let locked, let mark = markPosition(of: locked) {
+            tune(toPosition: mark)
+        } else {
+            let nearest = scale.marks.map(\.position).min { abs($0 - from) < abs($1 - from) }
+            tune(toPosition: nearest ?? 0.5)
+        }
+        settleOnLockedStation()
     }
 
-    public mutating func setHere(status: HereStatus) { hereStatus = status }
-
-    public mutating func setScanning(_ on: Bool) { isScanning = on }
-
-    /// Gives HERE its stations, in frequency order as `hereStations` makes them, and the town as its
-    /// name (nil keeps the name). The stations it already has only change the name. Otherwise, while
-    /// HERE is selected its dial is rebuilt around a needle that stays put, and the stations it
-    /// brings are no longer dead, except any that are also on another selected band, so nothing on
-    /// that dial changes. Does nothing without the HERE band.
-    public mutating func setHereStations(_ stations: [Station], town: String?) {
-        guard let index = cities.firstIndex(where: { $0.id == hereID }) else { return }
-        let old = cities[index]
-        cities[index] = City(id: old.id, name: town ?? old.name, key: old.key, stations: stations)
-        guard stations != old.stations else { return }
-        let shownElsewhere = cityID == hereID ? [] : scale.marks.map(\.station.callSign)
-        revive(Set(stations.map(\.callSign)).subtracting(shownElsewhere))
-        if cityID == hereID { selectCity(hereID) }
+    /// Moves the needle onto the mark of the station with `callSign`. Does nothing when it is not on
+    /// the dial.
+    public mutating func tune(toStation callSign: String) {
+        guard let mark = markPosition(of: callSign) else { return }
+        tune(toPosition: mark)
     }
 
     /// Moves the needle to `position` (0...1, clamped). Not-a-number is ignored.
@@ -189,15 +179,9 @@ public struct Radio: Sendable {
         return scale.marks.first { $0.station.callSign == candidate.callSign }?.position
     }
 
-    /// Where the needle eases to once HERE has its stations: the locked station's mark, else the
-    /// nearest live one; nil with neither.
-    public var arrivalTarget: Double? {
-        settleTarget ?? liveMarkPositions.min { abs($0 - position) < abs($1 - position) }
-    }
-
     /// Tunes straight onto the locked station's mark, so the needle rests there and the next touch
     /// has an even hold on both sides. Does nothing when no station is locked. Used at launch; the
-    /// app eases onto `settleTarget` itself after a release or a band change.
+    /// app eases onto `settleTarget` itself after a release.
     public mutating func settleOnLockedStation() {
         guard let target = settleTarget else { return }
         tune(toPosition: target)
@@ -251,17 +235,19 @@ public struct Radio: Sendable {
     }
 
     public func display(playback: Playback) -> Display {
-        // Off says nothing: the unlit power lamp says it. Only HERE still says how its search is
-        // going, so a search that ended without a dial is not mistaken for one still to come.
-        if !powerOn { return Display(title: "", subtitle: hereWords ?? "", lamp: .off, bars: 0) }
+        // With no stations, on or off, the face says how to get one.
+        guard hasStations else {
+            return Display(title: "No stations yet", subtitle: "Open the radio to add one", lamp: .off, bars: 0)
+        }
+        // Off says nothing: the unlit power lamp says it.
+        if !powerOn { return Display(title: "", subtitle: "", lamp: .off, bars: 0) }
         // Switched on but suspended: held while an interruption has the sound. Nothing plays, so
         // the line says so rather than "Tuning in".
         if isSuspended {
-            let title = isScanningHere ? nil : tuning.candidate?.shownName
-            return Display(title: title ?? "· · ·", subtitle: "Paused", lamp: .off, bars: 0)
+            return Display(title: tuning.candidate?.shownName ?? "· · ·", subtitle: "Paused", lamp: .off, bars: 0)
         }
-        guard !isScanningHere, let candidate = tuning.candidate else {
-            return Display(title: "· · ·", subtitle: emptySubtitle, lamp: .off, bars: 0)
+        guard let candidate = tuning.candidate else {
+            return Display(title: "· · ·", subtitle: "Static", lamp: .off, bars: 0)
         }
         if dead.contains(candidate.callSign) {
             return Display(title: candidate.shownName, subtitle: "No signal", lamp: .off, bars: 0)
@@ -273,13 +259,11 @@ public struct Radio: Sendable {
                        bars: max(1, Int((tuning.strength * 5).rounded())))
     }
 
-    /// The line under the dots where no station shows: static, or on HERE how the search is going.
-    private var emptySubtitle: String { hereWords ?? "Static" }
+    private func markPosition(of callSign: String) -> Double? {
+        scale.marks.first { $0.station.callSign == callSign }?.position
+    }
 
-    /// On HERE, what its search says (`HereStatus.words`), "Finding stations…" while the needle
-    /// sweeps; nil on a bundled city, or when HERE has nothing to say.
-    private var hereWords: String? {
-        guard cityID == hereID else { return nil }
-        return isScanning ? HereStatus.finding.words : hereStatus.words
+    private static func inFrequencyOrder(_ stations: [Station]) -> [Station] {
+        stations.sorted { $0.frequency < $1.frequency }
     }
 }

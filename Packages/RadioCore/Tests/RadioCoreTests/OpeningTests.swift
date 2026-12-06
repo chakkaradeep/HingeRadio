@@ -7,149 +7,109 @@ private func station(_ call: String, _ mhz: Double) -> Station {
             streamURL: URL(string: "https://example.com/\(call)")!)
 }
 
-// Seattle's only station sits mid-dial, where a first launch settles. Chicago has one low and one
-// at 100.1, so nothing is locked mid-dial and a position can rest beside a mark.
-private let file = StationFile(generated: "test", cities: [
-    City(id: "seattle", name: "Seattle", key: "SEA", stations: [station("KSEA", 98.0)]),
-    City(id: "chicago", name: "Chicago", key: "CHI", stations: [station("WCHI", 90.1), station("WLOW", 100.1)]),
-])
+// Given out of order on purpose. By frequency WCHI comes first, where a first launch settles;
+// KSEA sits mid-dial and WLOW at 100.1, so a position can rest beside a mark, and 0.9 is static.
+private let stations = [station("KSEA", 98.0), station("WCHI", 90.1), station("WLOW", 100.1)]
 
-private let here = City(id: hereID, name: hereName, key: "HERE", stations: [])
-
-/// Where Chicago's 100.1 sits on its dial.
-private func chicagoMark(_ call: String) -> Double {
-    var radio = Radio(file: file)
-    radio.selectCity("chicago")
-    return radio.scale.marks.first { $0.station.callSign == call }!.position
+/// Where `call` sits on the dial.
+private func mark(_ call: String, in stations: [Station] = stations) -> Double {
+    Radio(stations: stations).scale.marks.first { $0.station.callSign == call }!.position
 }
 
-/// A radio that opened as on a first launch: Seattle, needle settled on KSEA, switched off.
+/// A radio that opened as on a first launch: needle settled on the first station by frequency,
+/// switched off.
 private func expectFirstLaunch(_ radio: Radio) {
-    let fresh = Radio(file: file)
-    #expect(radio.cityID == "seattle")
-    #expect(radio.position == fresh.position)
-    #expect(radio.tuning.locked?.callSign == "KSEA")
+    #expect(radio.tuning.locked?.callSign == "WCHI")
+    #expect(radio.position == mark("WCHI"))
+    #expect(radio.tuning.needle == mark("WCHI"))
     #expect(!radio.powerOn)
-}
-
-// MARK: - The order
-
-@Test func hereIsTheFirstBandAndTheRadioStillStartsOnTheFirstCity() {
-    let radio = Radio(file: file, here: true)
-    #expect(radio.cities == [here] + file.cities)
-    #expect(radio.cities.map(\.key) == ["HERE", "SEA", "CHI"])
-    expectFirstLaunch(radio)
-    #expect(radio.hereStatus == .idle)
-    #expect(!radio.isScanning)
-}
-
-@Test func withoutHereTheOrderIsTheFilesOwn() {
-    #expect(Radio(file: file).cities.map(\.id) == ["seattle", "chicago"])
 }
 
 // MARK: - Opening where it was left
 
-@Test func opensOnTheRememberedBandSettledOnTheStationOff() {
-    let mark = chicagoMark("WLOW")
-    let beside = mark + 0.004                                // inside the station's zone, off its mark
-    let radio = Radio(file: file, here: true, band: "chicago", position: beside)
-    #expect(radio.cityID == "chicago")
+@Test func opensOnTheRememberedStationSettledOnItOff() {
+    let radio = Radio(stations: stations, station: "WLOW", position: 0.1)   // the call sign wins
     #expect(radio.tuning.locked?.callSign == "WLOW")
-    #expect(radio.position == mark)
-    #expect(radio.tuning.needle == mark)
+    #expect(radio.position == mark("WLOW"))
+    #expect(radio.tuning.needle == mark("WLOW"))
     #expect(!radio.powerOn)
     #expect(radio.wheel == 0)
 }
 
+@Test func opensOnTheRememberedStationWhereverItsMarkNowIs() {
+    let more = stations + [station("KMID", 99.0)]                    // crowds WLOW's mark along
+    #expect(mark("WLOW", in: more) != mark("WLOW"))
+    let radio = Radio(stations: more, station: "WLOW", position: mark("WLOW"))
+    #expect(radio.tuning.locked?.callSign == "WLOW")
+    #expect(radio.position == mark("WLOW", in: more))
+}
+
+@Test func aCallSignNoLongerInTheListOpensOnThePosition() {
+    let radio = Radio(stations: stations, station: "KGONE", position: 0.9)
+    #expect(radio.tuning.locked == nil)
+    #expect(radio.position == 0.9)
+    let beside = Radio(stations: stations, station: "KGONE", position: mark("WLOW") + 0.004)
+    #expect(beside.tuning.locked?.callSign == "WLOW")                // inside the zone: settles
+    #expect(beside.position == mark("WLOW"))
+}
+
 @Test func opensInStaticWhereItWasLeft() {
-    let radio = Radio(file: file, band: "chicago", position: 0.9)
-    #expect(radio.cityID == "chicago")
+    let radio = Radio(stations: stations, position: 0.9)
     #expect(radio.tuning.locked == nil)
     #expect(radio.position == 0.9)
 }
 
 @Test(arguments: [0.0, 1.0])
 func opensAtEitherEnd(position: Double) {
-    #expect(Radio(file: file, band: "chicago", position: position).position == position)
-}
-
-@Test func opensOnHereWhereItWasLeftWithNothingFoundYet() {
-    let radio = Radio(file: file, here: true, band: hereID, position: 0.3)
-    #expect(radio.cityID == hereID)
-    #expect(radio.position == 0.3)
-    #expect(radio.scale.marks.isEmpty)
-    #expect(radio.tuning.locked == nil)
-    #expect(radio.hereStatus == .idle)
-    #expect(!radio.isScanning)
-    #expect(!radio.powerOn)
-}
-
-@Test func aBandNotInThisBuildOpensAsAFirstLaunch() {
-    expectFirstLaunch(Radio(file: file, band: hereID, position: 0.3))       // HERE left out
-    expectFirstLaunch(Radio(file: file, here: true, band: "atlantis", position: 0.3))
-    expectFirstLaunch(Radio(file: file, here: true, band: "", position: 0.3))
-    expectFirstLaunch(Radio(file: file, here: true, band: "atlantis", position: nil))
+    #expect(Radio(stations: stations, position: position).position == position)
 }
 
 @Test(arguments: [Double.nan, .infinity, -.infinity, -0.1, 1.5, .greatestFiniteMagnitude])
-func aPositionThatIsNotOnTheDialOpensMidDial(position: Double) {
-    let radio = Radio(file: file, here: true, band: "chicago", position: position)
-    #expect(radio.cityID == "chicago")
-    #expect(radio.position == 0.5)
-    let seattle = Radio(file: file, band: "seattle", position: position)
-    expectFirstLaunch(seattle)
+func aPositionThatIsNotOnTheDialOpensOnTheFirstStation(position: Double) {
+    expectFirstLaunch(Radio(stations: stations, position: position))
+    expectFirstLaunch(Radio(stations: stations, station: "KGONE", position: position))
 }
 
-@Test func aBandWithNoPositionOpensMidDial() {
-    let radio = Radio(file: file, here: true, band: "chicago", position: nil)
-    #expect(radio.cityID == "chicago")
-    #expect(radio.position == 0.5)
+@Test func nothingRememberedOpensOnTheFirstStation() {
+    expectFirstLaunch(Radio(stations: stations))
+    expectFirstLaunch(Radio(stations: stations, station: nil, position: nil))
+    expectFirstLaunch(Radio(stations: stations, station: "KGONE", position: nil))
 }
 
-@Test func nothingRememberedIsAFirstLaunch() {
-    expectFirstLaunch(Radio(file: file, here: true, band: nil, position: 0.3))
-    expectFirstLaunch(Radio(file: file, here: true, band: nil, position: nil))
-    expectFirstLaunch(Radio(file: file, band: nil, position: nil))
-}
-
-@Test func anEmptyFileStillOpensOnHereWhenItWasLeftThere() {
-    #expect(Radio(file: .empty, here: true, band: hereID, position: 0.2).cityID == hereID)
-    #expect(Radio(file: .empty, here: true, band: "seattle", position: 0.2).cityID == "")
+@Test func noStationsOpensMidDial() {
+    for radio in [Radio(stations: []), Radio(stations: [], station: "KSEA", position: nil)] {
+        #expect(!radio.hasStations)
+        #expect(radio.position == 0.5)
+        #expect(radio.tuning.locked == nil)
+        #expect(!radio.powerOn)
+        #expect(radio.display(playback: .idle).title == "No stations yet")
+    }
 }
 
 // MARK: - What to remember
 
-@Test func theBandAndNeedleAreWhatIsRemembered() {
-    var radio = Radio(file: file, here: true)
-    #expect(radio.remembered == Remembered(band: "seattle", position: radio.position))
-    radio.selectCity("chicago")
-    radio.tune(toPosition: 0.8)
-    #expect(radio.remembered == Remembered(band: "chicago", position: 0.8))
+@Test func theLockedStationAndNeedleAreWhatIsRemembered() {
+    var radio = Radio(stations: stations)
+    #expect(radio.remembered == Remembered(station: "WCHI", position: radio.position))
+    radio.tune(toPosition: 0.9)
+    #expect(radio.remembered == Remembered(station: nil, position: 0.9))
     radio.togglePower()                                       // power is never remembered
-    #expect(radio.remembered == Remembered(band: "chicago", position: 0.8))
+    #expect(radio.remembered == Remembered(station: nil, position: 0.9))
 }
 
-@Test func nothingIsRememberedWhileHeresSweepMovesTheNeedle() {
-    var radio = Radio(file: file, here: true)
-    radio.selectCity(hereID)
-    radio.setScanning(true)
-    radio.tune(toPosition: 0.7)
-    #expect(radio.remembered == nil)
-    radio.setScanning(false)
-    #expect(radio.remembered == Remembered(band: hereID, position: 0.7))
+@Test func withNoStationsMidDialIsRemembered() {
+    #expect(Radio(stations: []).remembered == Remembered(station: nil, position: 0.5))
 }
 
-@Test func nothingIsRememberedWithNoBand() {
-    #expect(Radio(file: .empty).remembered == nil)
-}
-
-@Test func whatIsRememberedOpensTheRadioThereAgain() throws {
-    var radio = Radio(file: file, here: true)
-    radio.selectCity("chicago")
-    radio.tune(toPosition: chicagoMark("WLOW"))
-    let left = try #require(radio.remembered)
-    let reopened = Radio(file: file, here: true, band: left.band, position: left.position)
-    #expect(reopened.cityID == "chicago")
+@Test func whatIsRememberedOpensTheRadioThereAgain() {
+    var radio = Radio(stations: stations)
+    radio.tune(toStation: "WLOW")
+    let left = radio.remembered
+    let reopened = Radio(stations: stations, station: left.station, position: left.position)
     #expect(reopened.position == radio.position)
     #expect(reopened.tuning.locked?.callSign == "WLOW")
+
+    radio.tune(toPosition: 0.9)
+    let inStatic = radio.remembered
+    #expect(Radio(stations: stations, station: inStatic.station, position: inStatic.position).position == 0.9)
 }

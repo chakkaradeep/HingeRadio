@@ -4,16 +4,12 @@ import Testing
 
 private let kexp = Station(callSign: "KEXP-FM", name: "KEXP", licenceCity: "Seattle", frequency: 90.3,
                            streamURL: URL(string: "https://example.com/kexp")!)
-private let kpls = Station(callSign: "KPLS", name: "KPLS Radio", licenceCity: "West Fargo", frequency: 101.1,
-                           streamURL: URL(string: "https://example.com/kpls")!)
 
-private let file = StationFile(generated: "test", cities: [
-    City(id: "seattle", name: "Seattle", key: "SEA", stations: [kexp]),
-])
+private let stations = [kexp]
 
 /// Switched on, the needle on `station`'s mark.
-private func radioOn(_ station: Station = kexp, here: Bool = false) -> Radio {
-    var radio = Radio(file: file, here: here)
+private func radioOn(_ station: Station = kexp) -> Radio {
+    var radio = Radio(stations: stations)
     radio.togglePower()
     if let mark = radio.scale.marks.first(where: { $0.station == station }) {
         radio.tune(toPosition: mark.position)
@@ -22,7 +18,7 @@ private func radioOn(_ station: Station = kexp, here: Bool = false) -> Radio {
 }
 
 @Test func nowPlayingIsNilWhileOff() {
-    let radio = Radio(file: file)
+    let radio = Radio(stations: stations)
     #expect(!radio.powerOn)
     #expect(radio.nowPlaying == nil)
 }
@@ -64,7 +60,7 @@ private func radioOn(_ station: Station = kexp, here: Bool = false) -> Radio {
     radio.tune(toPosition: 1)
     #expect(radio.tuning.locked == nil)
     #expect(radio.nowPlaying
-        == NowPlaying(title: "Between stations", artist: "108.5 MHz", album: "Seattle", isPlaying: true))
+        == NowPlaying(title: "Between stations", artist: "108.5 MHz", album: "", isPlaying: true))
     radio.tune(toPosition: 0.8)
     let expected = String(format: "%.1f MHz", radio.tuning.frequency)
     #expect(radio.nowPlaying?.artist == expected)
@@ -75,30 +71,6 @@ private func radioOn(_ station: Station = kexp, here: Bool = false) -> Radio {
     radio.markDead(kexp.callSign)
     #expect(radio.nowPlaying
         == NowPlaying(title: "No signal", artist: "90.3 MHz · Seattle", album: "Seattle", isPlaying: true))
-}
-
-@Test func nowPlayingOnHereShowsTheTown() throws {
-    var radio = Radio(file: file, here: true)
-    radio.togglePower()
-    radio.selectCity(hereID)
-    radio.setHereStations([kpls], town: "Fargo")
-    let mark = try #require(radio.scale.marks.first)
-    radio.tune(toPosition: mark.position)
-    #expect(radio.nowPlaying
-        == NowPlaying(title: "KPLS Radio", artist: "101.1 MHz · West Fargo", album: "Fargo", isPlaying: true))
-}
-
-@Test func nowPlayingDuringHereSweepIsBetweenStations() throws {
-    var radio = Radio(file: file, here: true)
-    radio.togglePower()
-    radio.selectCity(hereID)
-    radio.setHereStations([kpls], town: "Fargo")
-    let mark = try #require(radio.scale.marks.first)
-    radio.tune(toPosition: mark.position)
-    radio.setScanning(true)
-    #expect(radio.isScanningHere)
-    #expect(radio.nowPlaying
-        == NowPlaying(title: "Between stations", artist: "101.1 MHz", album: "Fargo", isPlaying: true))
 }
 
 // MARK: - The lock screen

@@ -7,11 +7,8 @@ private func station(_ call: String, _ mhz: Double) -> Station {
             streamURL: URL(string: "https://example.com/\(call)")!)
 }
 
-// Two stations in Seattle, one in Chicago.
-private let file = StationFile(generated: "test", cities: [
-    City(id: "seattle", name: "Seattle", key: "SEA", stations: [station("KLOW", 90.1), station("KSEA", 98.0)]),
-    City(id: "chicago", name: "Chicago", key: "CHI", stations: [station("WCHI", 90.1)]),
-])
+// Two stations.
+private let stations = [station("KLOW", 90.1), station("KSEA", 98.0)]
 
 private let off = 0.95                           // between stations, high on the dial
 
@@ -21,7 +18,7 @@ private func mark(_ radio: Radio, _ call: String) -> Double {
 
 /// Switched on, with KSEA under the needle, marked dead at t = 0 and the needle moved off it.
 private func radioWithKSEADead() -> Radio {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.tune(toPosition: mark(radio, "KSEA"))
     radio.markDead("KSEA", at: 0)
@@ -67,19 +64,16 @@ private func radioWithKSEADead() -> Radio {
     #expect(radio.retryDeadUnderNeedle(at: 132) == "KSEA")
 }
 
-@Test func aRevivedStationIsRetriedOnlyOnItsOwnMinute() {
-    // Brought back by choosing HERE, then dead again: the old time is forgotten.
-    var radio = Radio(file: file, here: true)
-    radio.togglePower()
-    radio.selectCity(hereID)
-    radio.setHereStations([station("KHER", 98.0)], town: nil)
-    radio.markDead("KHER", at: 0)
-    radio.selectCity(hereID)
-    #expect(radio.dead.isEmpty)
-    #expect(radio.station?.callSign == "KHER")
-    radio.markDead("KHER", at: 500)
-    #expect(radio.retryDeadUnderNeedle(at: 540) == nil)
-    #expect(radio.retryDeadUnderNeedle(at: 560) == "KHER")
+@Test func aStationThatLeavesIsNoLongerDead() {
+    var radio = radioWithKSEADead()
+    radio.markDead("KLOW", at: 10)
+    radio.setStations([station("KLOW", 90.1)])
+    #expect(radio.dead == ["KLOW"])                                 // only the one still on the dial
+    radio.setStations([station("KLOW", 90.1), station("KSEA", 98.0)])
+    #expect(radio.dead == ["KLOW"])                                 // KSEA comes back live
+    radio.tune(toStation: "KSEA")
+    #expect(radio.station?.callSign == "KSEA")
+    #expect(radio.retryDeadUnderNeedle(at: 1_000) == nil)            // its old minute is forgotten
 }
 
 @Test func theNetworkComingBackRevivesEveryDeadStation() {

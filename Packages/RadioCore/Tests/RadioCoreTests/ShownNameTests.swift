@@ -34,24 +34,13 @@ func shownNameKeepsOtherNumbers(name: String, mhz: Double) {
 }
 
 @Test func displayShowsTheShortName() {
-    let city = City(id: "c", name: "C", key: "C", stations: [station("94.7 WLS", 94.7)])
-    var radio = Radio(file: StationFile(generated: "", cities: [city]))
+    var radio = Radio(stations: [station("94.7 WLS", 94.7)])
     radio.setWheel(0.6)
     radio.tune(toPosition: radio.scale.marks[0].position)
     #expect(radio.display(playback: .playing).title == "WLS")
     #expect(radio.display(playback: .connecting).title == "WLS")
     radio.markDead("KABC-FM")
     #expect(radio.display(playback: .playing).title == "WLS")
-}
-
-@Test func noBundledStationRepeatsItsFrequency() throws {
-    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    let url = root.appending(path: "../../../../App/Resources/Stations.json").standardizedFileURL
-    let file = try StationFile.load(from: Data(contentsOf: url))
-    for s in file.cities.flatMap(\.stations) {
-        #expect(!s.shownName.contains(String(format: "%.1f", s.frequency)))
-        #expect(!s.shownName.isEmpty)
-    }
 }
 
 /// Names the way station directories write them, all at 94.7.

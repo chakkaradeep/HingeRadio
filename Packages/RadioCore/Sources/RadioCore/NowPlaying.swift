@@ -24,25 +24,24 @@ public extension Radio {
     /// Nil while the power is off. Title: the shown name of the station being played (`station`,
     /// the candidate, so a station whose name shows in its fade zone is named too); else "No
     /// signal" when the station under the needle is dead; else the locked station's shown name;
-    /// else "Between stations" (also throughout HERE's sweep, which shows no station). Artist: that
-    /// station's frequency and licence city, or between stations the needle's frequency. Album: the
-    /// band's name, HERE's town on HERE. Playing whenever the radio is live, as a radio plays
-    /// static and a station tuning in; paused only while held (switched on but suspended, by an
-    /// interruption), so the lock screen's play resumes it and its pause switches off.
+    /// else "Between stations". Artist: that station's frequency and licence city, or between
+    /// stations the needle's frequency. Album: that station's town (its licence city), empty
+    /// between stations. Playing whenever the radio is live, as a radio plays static and a station
+    /// tuning in; paused only while held (switched on but suspended, by an interruption), so the
+    /// lock screen's play resumes it and its pause switches off.
     var nowPlaying: NowPlaying? {
         guard powerOn else { return nil }
-        let album = cities.first { $0.id == cityID }?.name ?? ""
         func card(_ title: String, _ station: Station) -> NowPlaying {
             NowPlaying(title: title, artist: String(format: "%.1f MHz · %@", station.frequency, station.licenceCity),
-                       album: album, isPlaying: isLive)
+                       album: station.licenceCity, isPlaying: isLive)
         }
         if let station { return card(station.shownName, station) }
-        if !isScanningHere, let candidate = tuning.candidate, dead.contains(candidate.callSign) {
+        if let candidate = tuning.candidate, dead.contains(candidate.callSign) {
             return card("No signal", candidate)
         }
         if let locked = lockToShow { return card(locked.shownName, locked) }
         return NowPlaying(title: "Between stations", artist: String(format: "%.1f MHz", tuning.frequency),
-                          album: album, isPlaying: isLive)
+                          album: "", isPlaying: isLive)
     }
 
     /// What the lock screen and Control Center show: `nowPlaying` while the power is on. Off, the

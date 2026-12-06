@@ -7,10 +7,8 @@ private func station(_ call: String, _ mhz: Double) -> Station {
             streamURL: URL(string: "https://example.com/\(call)")!)
 }
 
-private let file = StationFile(generated: "test", cities: [
-    City(id: "seattle", name: "Seattle", key: "seattle", stations: [station("KSEA", 98.0)]),
-    City(id: "chicago", name: "Chicago", key: "chicago", stations: [station("WCHI", 90.1)]),
-])
+/// One station, mid-dial.
+private let stations = [station("KSEA", 98.0)]
 
 private let flex = PoseInput(screen: .inner, landscape: false, angle: 110, status: .partiallyOpen)
 private let book = PoseInput(screen: .inner, landscape: true, angle: 110, status: .partiallyOpen)
@@ -19,7 +17,7 @@ private let flat = PoseInput(screen: .inner, landscape: false, angle: 180, statu
 private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status: .closed)
 
 @Test func startsOffMidDialInFlex() {
-    let radio = Radio(file: file)
+    let radio = Radio(stations: stations)
     #expect(radio.pose == .flex)
     #expect(abs(radio.tuning.needle - 0.5) < 1e-9)
     #expect(radio.station == nil)
@@ -27,7 +25,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func wheelSwitchesOnAtTheClick() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     #expect(!radio.powerOn)
     radio.setWheel(0.14)
     #expect(!radio.powerOn)
@@ -40,7 +38,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func wheelClampsAndIgnoresNaN() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.setWheel(7)
     #expect(radio.wheel == 1)
     radio.setWheel(-3)
@@ -51,7 +49,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func wheelOffSilences() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.setWheel(0.8)
     #expect(radio.station?.frequency == 98.0)
     radio.setWheel(0.1)
@@ -60,7 +58,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func toggleReturnsToTheLastLoudness() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     #expect(abs(radio.wheel - 0.6) < 1e-9)
     radio.setWheel(0.9)
@@ -71,7 +69,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func shutKeepsPlaying() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.setWheel(0.8)
     radio.setPose(shut)
     #expect(radio.isLive)
@@ -80,7 +78,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func everyPosePlays() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     for input in [flex, book, tent, flat, shut] {
         radio.setPose(input)
@@ -90,7 +88,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func poseChangeKeepsNeedleAndLock() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.tune(toPosition: 0.5175)                      // inside the zone, off the mark
     for input in [book, tent, flat, flex] {
@@ -101,7 +99,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func tuneMovesNeedleAndSnaps() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.tune(toPosition: 0.5175)
     #expect(radio.tuning.locked?.frequency == 98.0)
     #expect(abs(radio.tuning.needle - 0.5175) < 1e-9)
@@ -111,7 +109,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func tuneClampsAndIgnoresNaN() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.tune(toPosition: -1)
     #expect(radio.tuning.needle == 0)
     #expect(abs(radio.tuning.frequency - 87.5) < 1e-9)
@@ -119,36 +117,24 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
     #expect(radio.tuning.needle == 1)
     radio.tune(toPosition: .nan)
     #expect(radio.tuning.needle == 1)
-    radio.selectCity("chicago")                         // the not-a-number was never stored
-    #expect(radio.tuning.needle == 1)
+    #expect(radio.position == 1)                        // the not-a-number was never stored
 }
 
 @Test func nanHingeAngleKeepsPose() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.setPose(shut)
     radio.setPose(PoseInput(screen: .inner, landscape: false, angle: .nan, status: .partiallyOpen))
     #expect(radio.pose == .shut)
 }
 
 @Test func powerOnPlaysLockedStation() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     #expect(radio.station?.frequency == 98.0)
 }
 
-@Test func cityKeepsNeedle() {
-    var radio = Radio(file: file)
-    radio.togglePower()
-    radio.selectCity("chicago")
-    #expect(radio.cityID == "chicago")
-    #expect(radio.station == nil)
-    #expect(abs(radio.tuning.needle - 0.5) < 1e-9)
-    radio.selectCity("nowhere")
-    #expect(radio.cityID == "chicago")
-}
-
 @Test func deadStationIsSilentButShown() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.markDead("KSEA")
     #expect(radio.station == nil)
@@ -157,7 +143,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func displayCopy() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
 
     #expect(radio.display(playback: .idle) == Display(title: "", subtitle: "", lamp: .off, bars: 0))
 
@@ -182,16 +168,16 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
     #expect(radio.display(playback: .playing).subtitle == "No signal")   // book shows the station, as flex does
 }
 
-@Test func emptyFileIsStaticOnly() {
-    var radio = Radio(file: .empty)
+@Test func noStationsIsStaticOnly() {
+    var radio = Radio(stations: [])
     radio.togglePower()
     #expect(radio.station == nil)
-    #expect(radio.display(playback: .idle).title == "· · ·")
-    #expect(radio.cityID == "")
+    #expect(radio.display(playback: .idle).title == "No stations yet")
+    #expect(!radio.hasStations)
 }
 
 @Test func suspendingSilencesAndResumingRestores() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     #expect(radio.tuning.locked != nil)
     radio.setSuspended(true)
@@ -204,7 +190,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func partialBars() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.tune(toPosition: (120 - 70) / 80)                 // outside the zone, so the next readings are not held
     radio.tune(toPosition: (111.875 - 70) / 80)             // 1.5 past the mark plus half the fade
@@ -217,7 +203,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func positionIsTheRawTunedValue() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     #expect(radio.position == 0.5)
     radio.tune(toPosition: 0.5175)                 // locks, and the needle stays where it was tuned
     #expect(radio.position == 0.5175)
@@ -229,7 +215,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func settlingMovesPositionOntoTheLockedMark() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.tune(toPosition: (120 - 70) / 80)                 // well outside, so nothing is held
     radio.tune(toPosition: (111.4 - 70) / 80)               // the edge of KSEA's zone: locks there
     #expect(radio.tuning.locked?.callSign == "KSEA")
@@ -242,7 +228,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func settlingWithNothingLockedKeepsPosition() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.tune(toPosition: 0.625)
     #expect(radio.tuning.locked == nil)
     radio.settleOnLockedStation()
@@ -251,17 +237,14 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func liveMarksLeaveOutDeadStations() {
-    let twoStations = StationFile(generated: "test", cities: [
-        City(id: "seattle", name: "Seattle", key: "seattle", stations: [station("KAAA", 90.0), station("KBBB", 100.0)]),
-    ])
-    var radio = Radio(file: twoStations)
+    var radio = Radio(stations: [station("KAAA", 90.0), station("KBBB", 100.0)])
     #expect(radio.liveMarkPositions == radio.scale.marks.map(\.position))
     radio.markDead("KAAA")
     #expect(radio.liveMarkPositions == [radio.scale.marks[1].position])
 }
 
 @Test func needleFollowsInsideTheZone() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.tune(toPosition: 0.5175)                      // inside the 98.0 zone, off the mark
     #expect(radio.tuning.locked?.callSign == "KSEA")
     #expect(abs(radio.tuning.needle - 0.5175) < 1e-9)
@@ -272,17 +255,17 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 }
 
 @Test func settleTargetIsTheLockedMark() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.tune(toPosition: 0.5175)
     #expect(radio.settleTarget == radio.scale.marks[0].position)
     radio.tune(toPosition: 0.625)
     #expect(radio.tuning.locked == nil)
     #expect(radio.settleTarget == nil)
-    #expect(Radio(file: .empty).settleTarget == nil)
+    #expect(Radio(stations: []).settleTarget == nil)
 }
 
 @Test func offShowsNoWords() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.togglePower()
     for pose in [flex, book, tent, shut] {
@@ -298,10 +281,7 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
 
 @Test func launchRestsOnTheLockedMark() {
     // 98.1 sits just above mid-dial, so position 0.5 is inside its zone but off its mark.
-    let offMark = StationFile(generated: "test", cities: [
-        City(id: "seattle", name: "Seattle", key: "seattle", stations: [station("KOFF", 98.1)]),
-    ])
-    let radio = Radio(file: offMark)
+    let radio = Radio(stations: [station("KOFF", 98.1)])
     let mark = radio.scale.marks[0].position
     #expect(mark != 0.5)
     #expect(radio.tuning.locked?.callSign == "KOFF")
@@ -310,12 +290,10 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
     #expect(abs(radio.tuning.frequency - 98.1) < 1e-9)
 }
 
-private let pair = StationFile(generated: "test", cities: [
-    City(id: "seattle", name: "Seattle", key: "seattle", stations: [station("KAAA", 90.0), station("KBBB", 100.0)]),
-])
+private let pair = [station("KAAA", 90.0), station("KBBB", 100.0)]
 
 @Test func stepFromAnOffMarkLockGoesToTheNextStation() {
-    var radio = Radio(file: pair)
+    var radio = Radio(stations: pair)
     let marks = radio.scale.marks.map(\.position)
     radio.tune(toPosition: marks[0] - 0.01)                   // KAAA locked, needle below its mark
     #expect(radio.tuning.locked?.callSign == "KAAA")
@@ -326,7 +304,7 @@ private let pair = StationFile(generated: "test", cities: [
 }
 
 @Test func stepFromStaticGoesToTheNeighbours() {
-    var radio = Radio(file: pair)
+    var radio = Radio(stations: pair)
     let marks = radio.scale.marks.map(\.position)
     radio.tune(toPosition: (marks[0] + marks[1]) / 2)
     #expect(radio.tuning.locked == nil)
@@ -335,14 +313,14 @@ private let pair = StationFile(generated: "test", cities: [
 }
 
 @Test func stepPastEitherEndIsNil() {
-    var radio = Radio(file: pair)
+    var radio = Radio(stations: pair)
     let marks = radio.scale.marks.map(\.position)
     radio.tune(toPosition: marks[1] - 0.01)                   // KBBB locked, below its mark
     #expect(radio.stepTarget(up: true) == nil)
     radio.tune(toPosition: marks[0] + 0.01)                   // KAAA locked, above its mark
     #expect(radio.stepTarget(up: false) == nil)
-    #expect(Radio(file: .empty).stepTarget(up: true) == nil)
-    #expect(Radio(file: .empty).stepTarget(up: false) == nil)
+    #expect(Radio(stations: []).stepTarget(up: true) == nil)
+    #expect(Radio(stations: []).stepTarget(up: false) == nil)
 }
 
 // MARK: - Slow release
@@ -355,7 +333,7 @@ private func aboveKSEA(_ radio: Radio, units: Double) -> Double {
 
 /// The lock screen names the station being played, also in its fade zone, as the face does.
 @Test func nowPlayingNamesAStationPlayedInItsFadeZone() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.tune(toPosition: 0.625)                             // static, so nothing is held
     radio.tune(toPosition: aboveKSEA(radio, units: 1.9))      // in the fade, not locked
@@ -367,7 +345,7 @@ private func aboveKSEA(_ radio: Radio, units: Double) -> Double {
 
 /// Held by an interruption (on, suspended), the face says "Paused", unlit, under the name.
 @Test func aHeldRadioSaysPaused() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     #expect(radio.tuning.locked?.callSign == "KSEA")
     radio.setSuspended(true)
@@ -385,7 +363,7 @@ private func aboveKSEA(_ radio: Radio, units: Double) -> Double {
 }
 
 @Test func releaseTargetIsTheLockedMark() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.tune(toPosition: 0.5175)                            // inside KSEA's zone, off the mark
     #expect(radio.tuning.locked?.callSign == "KSEA")
     #expect(radio.releaseTarget == radio.scale.marks[0].position)
@@ -394,7 +372,7 @@ private func aboveKSEA(_ radio: Radio, units: Double) -> Double {
 }
 
 @Test func releaseTargetEasesOntoAShownCandidate() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.tune(toPosition: 0.625)                             // static, so nothing is held
     radio.tune(toPosition: aboveKSEA(radio, units: 1.9))      // in the fade, not locked
@@ -406,16 +384,16 @@ private func aboveKSEA(_ radio: Radio, units: Double) -> Double {
 }
 
 @Test func releaseTargetBeyondTheFadeIsNil() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.tune(toPosition: aboveKSEA(radio, units: 2.5))
     #expect(radio.tuning.candidate == nil)
     #expect(radio.releaseTarget == nil)
-    #expect(Radio(file: .empty).releaseTarget == nil)
+    #expect(Radio(stations: []).releaseTarget == nil)
 }
 
 @Test func releaseTargetForADeadCandidateIsNil() {
-    var radio = Radio(file: file)
+    var radio = Radio(stations: stations)
     radio.togglePower()
     radio.markDead("KSEA")
     radio.tune(toPosition: 0.625)
@@ -425,9 +403,114 @@ private func aboveKSEA(_ radio: Radio, units: Double) -> Double {
 }
 
 @Test func releaseTargetOffIgnoresTheCandidate() {
-    var radio = Radio(file: file)                             // off: no name shows
+    var radio = Radio(stations: stations)                             // off: no name shows
     radio.tune(toPosition: 0.625)
     radio.tune(toPosition: aboveKSEA(radio, units: 1.9))
     #expect(radio.tuning.candidate?.callSign == "KSEA")
     #expect(radio.releaseTarget == nil)
+}
+
+// MARK: - The person's stations
+
+private let kexp = station("KEXP", 90.3)
+private let kuow = station("KUOW", 94.9)
+private let king = station("KING", 98.1)
+private let knkx = station("KNKX", 88.5)
+
+private func mark(_ radio: Radio, _ call: String) -> Double? {
+    radio.scale.marks.first { $0.station.callSign == call }?.position
+}
+
+@Test func stationsAreInFrequencyOrder() {
+    let radio = Radio(stations: [king, kexp, kuow])
+    #expect(radio.stations.map(\.callSign) == ["KEXP", "KUOW", "KING"])
+    #expect(radio.scale.marks.map(\.station.callSign) == ["KEXP", "KUOW", "KING"])
+    #expect(radio.hasStations)
+}
+
+@Test func setStationsKeepsTheNeedleOnItsStation() {
+    var radio = Radio(stations: [kexp, kuow])
+    radio.tune(toStation: "KEXP")
+    #expect(radio.tuning.locked?.callSign == "KEXP")
+    radio.setStations([kexp, kuow, king])
+    #expect(radio.stations.map(\.callSign) == ["KEXP", "KUOW", "KING"])
+    #expect(radio.tuning.locked?.callSign == "KEXP")
+    #expect(radio.position == mark(radio, "KEXP"))
+    #expect(radio.tuning.needle == mark(radio, "KEXP"))
+}
+
+@Test func removingThePlayingStationSettlesOnANeighbour() {
+    var radio = Radio(stations: [knkx, kexp, king])
+    radio.togglePower()
+    radio.tune(toStation: "KEXP")
+    #expect(radio.station?.callSign == "KEXP")
+    radio.setStations([knkx, king])
+    #expect(radio.tuning.locked?.callSign == "KNKX")          // the nearer of its two neighbours
+    #expect(radio.position == mark(radio, "KNKX"))
+    #expect(radio.tuning.needle == mark(radio, "KNKX"))
+    #expect(radio.station?.callSign == "KNKX")
+    #expect(radio.powerOn)                                   // the power is left alone
+}
+
+@Test func changingStationsFromStaticSettlesOnTheNearest() {
+    var radio = Radio(stations: [kexp])
+    radio.tune(toPosition: 0.9)
+    #expect(radio.tuning.locked == nil)
+    radio.setStations([kexp, king])
+    #expect(radio.tuning.locked?.callSign == "KING")
+    #expect(radio.position == mark(radio, "KING"))
+}
+
+@Test func addingTheFirstStationSettlesOnIt() {
+    var radio = Radio(stations: [])
+    radio.setStations([kuow])
+    #expect(radio.hasStations)
+    #expect(radio.tuning.locked?.callSign == "KUOW")
+    #expect(radio.position == mark(radio, "KUOW"))
+    #expect(radio.display(playback: .idle) == Display(title: "", subtitle: "", lamp: .off, bars: 0))
+}
+
+@Test func removingTheLastStationIsEmpty() {
+    var radio = Radio(stations: [kexp])
+    radio.tune(toStation: "KEXP")
+    radio.setStations([])
+    #expect(!radio.hasStations)
+    #expect(radio.stations.isEmpty)
+    #expect(radio.scale.marks.isEmpty)
+    #expect(radio.position == 0.5)
+    #expect(radio.tuning.locked == nil)
+    let empty = Display(title: "No stations yet", subtitle: "Open the radio to add one", lamp: .off, bars: 0)
+    #expect(radio.display(playback: .idle) == empty)
+    radio.togglePower()
+    #expect(radio.display(playback: .idle) == empty)
+    #expect(radio.display(playback: .playing) == empty)
+    #expect(radio.station == nil)
+}
+
+@Test func setStationsWithTheSameStationsChangesNothing() {
+    var radio = Radio(stations: stations)
+    radio.tune(toPosition: 0.5175)                           // inside KSEA's zone, off the mark
+    let before = radio
+    radio.setStations(stations)
+    #expect(radio.position == before.position)
+    #expect(radio.tuning == before.tuning)
+}
+
+@Test func tuneToStation() {
+    var radio = Radio(stations: [kexp, kuow, king])
+    radio.tune(toStation: "KING")
+    #expect(radio.tuning.locked?.callSign == "KING")
+    #expect(radio.position == mark(radio, "KING"))
+    #expect(radio.tuning.needle == mark(radio, "KING"))
+    radio.tune(toStation: "KGONE")                           // not on the dial: nothing moves
+    #expect(radio.tuning.locked?.callSign == "KING")
+    #expect(radio.position == mark(radio, "KING"))
+}
+
+@Test func nowPlayingAlbumIsTheTown() {
+    var radio = Radio(stations: stations)
+    radio.togglePower()
+    #expect(radio.nowPlaying?.album == "KSEA City")
+    radio.markDead("KSEA")
+    #expect(radio.nowPlaying?.album == "KSEA City")          // "No signal" still names its town
 }
