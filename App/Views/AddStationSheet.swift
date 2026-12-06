@@ -26,6 +26,8 @@ struct AddStationSheet: View {
     /// The station Add would put in another's place, while the person decides.
     @State private var replacing: Replacement?
     @State private var directoryShown = false
+    /// True once a station has gone on the dial: the sheet is closing, and Add does nothing more.
+    @State private var added = false
     /// The check or lookup in flight; a new one cancels it.
     @State private var work: Task<Void, Never>?
     @FocusState private var focus: Field?
@@ -104,6 +106,7 @@ struct AddStationSheet: View {
                isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } }),
                presenting: replacing) { replacement in
             Button("Replace", role: .destructive) {
+                guard !added else { return }
                 model.replace(replacement.old, with: replacement.new)
                 tune(to: replacement.new)
             }
@@ -124,12 +127,16 @@ struct AddStationSheet: View {
                 .font(.title2.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 12)
-            Button("Cancel") { dismiss() }
-                .font(.body.weight(.bold))
-                .foregroundStyle(Face.ink)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(Face.shade, in: Capsule())
+            Button { dismiss() } label: {
+                Text("Cancel")
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Face.ink)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(Face.shade, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
         }
         .padding(.bottom, 16)
     }
@@ -161,11 +168,11 @@ struct AddStationSheet: View {
                         }
                     }
                     .accessibilityLabel("Stream link")
-                PasteButton(payloadType: PastedText.self) { items in
+                // SwiftUI may call this off the main thread: it takes only the pasted text, a
+                // Sendable value, and hands it to the main actor.
+                PasteButton(payloadType: PastedText.self) { @Sendable items in
                     guard let text = items.first?.text else { return }
-                    link = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                    focus = nil
-                    checkLink()
+                    Task { @MainActor in pasted(text) }
                 }
                 .buttonBorderShape(.capsule)
                 .labelStyle(.titleOnly)
@@ -268,17 +275,19 @@ struct AddStationSheet: View {
             Text("\(station.callSign) · \(Self.mhz(station.frequency)) MHz · \(station.licenceCity)")
                 .font(.title3.weight(.semibold))
                 .accessibilityLabel("\(station.callSign), \(Self.mhz(station.frequency)) megahertz, \(station.licenceCity)")
-            Button("Change station") {
+            Button {
                 callSign = ""
                 callSignNote = nil
                 addNote = nil
                 finding = .asking
                 focus = .callSign
+            } label: {
+                Text("Change station")
+                    .font(.body.weight(.semibold))
+                    .underline()
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .font(.body.weight(.semibold))
-            .underline()
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
             .buttonStyle(.plain)
         }
         .padding(16)
@@ -368,6 +377,13 @@ struct AddStationSheet: View {
         addNote = nil
     }
 
+    /// A link from the paste button: in the field, and checked at once.
+    private func pasted(_ text: String) {
+        link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        focus = nil
+        checkLink()
+    }
+
     /// Checks the link in the field, unless it was just checked and did not fail ("Check it and
     /// try again" means the same link can be tried again).
     private func checkLink() {
@@ -446,7 +462,7 @@ struct AddStationSheet: View {
     }
 
     private func add() {
-        guard let station = foundStation else { return }
+        guard !added, let station = foundStation else { return }
         addNote = nil
         switch model.add(station) {
         case .added:
@@ -467,6 +483,7 @@ struct AddStationSheet: View {
 
     /// Closes the sheet and tunes to the station just put on the dial.
     private func tune(to station: Station) {
+        added = true
         dismiss()
         model.wake()
         model.play(callSign: station.callSign, animated: !reduceMotion)
@@ -474,7 +491,7 @@ struct AddStationSheet: View {
 }
 
 /// What the paste button takes: a link, or text holding one.
-private struct PastedText: Transferable {
+private struct PastedText: Transferable, Sendable {
     let text: String
 
     static var transferRepresentation: some TransferRepresentation {
