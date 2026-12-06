@@ -10,7 +10,12 @@ Corrections live in tools/directory-corrections.json.
 
 Downloaded data is untrusted: it is only ever parsed, never executed.
 """
+import datetime
+import json
+import random
 import re
+import sys
+import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -118,7 +123,7 @@ def website_for(station, directory):
     candidates = [e for e in directory
                   if call.search(e.get("name", ""))
                   and ((state and e.get("state") == state) or frequency.search(e.get("name", "")))]
-    candidates.sort(key=lambda e: e.get("clickcount", 0), reverse=True)
+    candidates.sort(key=lambda e: e.get("clickcount") or 0, reverse=True)
     for e in candidates:
         streams = [u for u in (e.get("url"), e.get("url_resolved")) if u]
         site = clean_website(e.get("homepage", ""), streams)
@@ -147,3 +152,69 @@ def directory_entries(fcc, directory, corrections):
         out.append(entry)
     out.sort(key=lambda e: (e["state"], e["town"], e["frequency"]))
     return out
+
+
+FCC_URL = "https://transition.fcc.gov/fcc-bin/fmq?list=4&size=9"
+RB_SERVERS_URL = "https://all.api.radio-browser.info/json/servers"
+RB_PATH = "/json/stations/bycountrycodeexact/US?limit=100000"
+
+
+def _get(url, timeout):
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+def fetch():
+    """Download the FCC list and Radio Browser's US stations into tools/cache/."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    try:
+        fcc = _get(FCC_URL, 300)
+    except Exception as error:
+        cached = CACHE / "fcc-all.txt"
+        if not cached.exists():
+            sys.exit("FCC download failed: %s" % error)
+        when = datetime.date.fromtimestamp(cached.stat().st_mtime).isoformat()
+        print("FCC download failed (%s); keeping the cached copy from %s" % (error, when), file=sys.stderr)
+    else:
+        (CACHE / "fcc-all.txt").write_bytes(fcc)
+        print("FCC: %d lines" % len(fcc.splitlines()))
+
+    try:
+        servers = [s["name"] for s in json.loads(_get(RB_SERVERS_URL, 60)) if s.get("name")]
+    except Exception:
+        servers = []
+    random.shuffle(servers)
+    for host in servers[:3] + ["de1.api.radio-browser.info"]:
+        try:
+            data = _get("https://%s%s" % (host, RB_PATH), 300)
+            json.loads(data)
+        except Exception as error:
+            print("Radio Browser %s failed: %s" % (host, error), file=sys.stderr)
+            continue
+        (CACHE / "radiobrowser-us.json").write_bytes(data)
+        print("Radio Browser: %s, %d bytes" % (host, len(data)))
+        return
+    sys.exit("Radio Browser download failed on every server")
+
+
+def build():
+    """Match the cached lists and write site/stations.json."""
+    fcc_path, rb_path = CACHE / "fcc-all.txt", CACHE / "radiobrowser-us.json"
+    if not fcc_path.exists() or not rb_path.exists():
+        sys.exit("Caches missing: run `fetch` first")
+    fcc = parse_fcc_stations(fcc_path.read_text(encoding="utf-8", errors="replace"))
+    directory = json.loads(rb_path.read_text(encoding="utf-8"))
+    corrections = json.loads(CORRECTIONS.read_text(encoding="utf-8")) if CORRECTIONS.exists() else {}
+    entries = directory_entries(fcc, directory, corrections)
+    SITE.mkdir(exist_ok=True)
+    out = {"generated": datetime.date.today().isoformat(), "stations": entries}
+    (SITE / "stations.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")
+    print("Kept %d stations; dropped %d with no website" % (len(entries), len(fcc) - len(entries)))
+
+
+if __name__ == "__main__":
+    commands = {"fetch": fetch, "build": build}
+    if len(sys.argv) != 2 or sys.argv[1] not in commands:
+        sys.exit("usage: build_directory.py fetch|build")
+    commands[sys.argv[1]]()

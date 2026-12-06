@@ -91,3 +91,52 @@ class WebsiteTests(unittest.TestCase):
         self.assertNotIn("listsLinks", out[1])
         for e in out:
             self.assertLessEqual(set(e), {"call", "frequency", "town", "state", "website", "listsLinks"})
+
+
+class NullClickcountTests(unittest.TestCase):
+    def test_null_clickcount_does_not_crash(self):
+        entries = [rb("KEXP 90.3", "https://www.kexp.org/", clicks=None),
+                   rb("KEXP Seattle", "https://kexp.example.com/", clicks=5)]
+        kexp = {"call": "KEXP", "frequency": 90.3, "town": "Seattle", "state": "WA"}
+        self.assertEqual(bd.website_for(kexp, entries), "https://kexp.example.com/")
+        self.assertEqual(len(bd.directory_entries([kexp], entries, {})), 1)
+
+
+class FetchTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile, pathlib, unittest.mock as mock
+        self.mock = mock
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.cache = pathlib.Path(self.tmp.name) / "cache"
+        patcher = mock.patch.object(bd, "CACHE", self.cache)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def fake_get(self, url, timeout):
+        if url == bd.FCC_URL:
+            raise OSError("HTTP Error 403: Forbidden")
+        if url == bd.RB_SERVERS_URL:
+            return b'[{"name": "rb1.example"}]'
+        return b'[{"name": "KEXP 90.3"}]'
+
+    def test_failed_fcc_download_keeps_cached_copy_and_continues(self):
+        import io, contextlib
+        self.cache.mkdir()
+        (self.cache / "fcc-all.txt").write_text("cached list")
+        err = io.StringIO()
+        with self.mock.patch.object(bd, "_get", self.fake_get), contextlib.redirect_stderr(err), \
+                contextlib.redirect_stdout(io.StringIO()):
+            bd.fetch()
+        self.assertEqual((self.cache / "fcc-all.txt").read_text(), "cached list")
+        self.assertIn("FCC download failed", err.getvalue())
+        self.assertIn("keeping the cached copy", err.getvalue())
+        self.assertTrue((self.cache / "radiobrowser-us.json").exists())
+
+    def test_failed_fcc_download_without_cache_exits(self):
+        import io, contextlib
+        with self.mock.patch.object(bd, "_get", self.fake_get), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as caught:
+                bd.fetch()
+        self.assertIn("FCC download failed", str(caught.exception))
+        self.assertFalse((self.cache / "radiobrowser-us.json").exists())
