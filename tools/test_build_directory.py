@@ -140,3 +140,30 @@ class FetchTests(unittest.TestCase):
                 bd.fetch()
         self.assertIn("FCC download failed", str(caught.exception))
         self.assertFalse((self.cache / "radiobrowser-us.json").exists())
+
+class PlatformWebsiteTests(unittest.TestCase):
+    S = ["https://ice.example-stream.net/live.mp3"]
+
+    def test_streaming_platform_hosts_are_blocked(self):
+        self.assertIsNone(bd.clean_website("https://radiomast.io/", self.S))
+        self.assertIsNone(bd.clean_website("https://rcs.revma.com/abc", self.S))
+        self.assertIsNone(bd.clean_website("https://revma.ihrhls.com/zc123", self.S))
+        for host in ("aiir.com", "radiorethink.com", "streamcontrol.net", "radiostationusa.fm"):
+            self.assertIsNone(bd.clean_website("https://%s/x" % host, self.S))
+
+    def test_google_redirect_is_unwrapped_and_cleaned(self):
+        wrapped = "https://www.google.com/url?sa=t&url=https://www.bentonvilleradio.com/"
+        self.assertEqual(bd.clean_website(wrapped, self.S), "https://www.bentonvilleradio.com/")
+        self.assertIsNone(bd.clean_website("https://www.google.com/url?url=https://radiomast.io/", self.S))
+        self.assertIsNone(bd.clean_website("https://www.google.com/url?sa=t", self.S))
+
+    def test_other_google_pages_dropped_but_sites_google_kept(self):
+        self.assertIsNone(bd.clean_website("https://www.google.com/search?q=wnlb", self.S))
+        self.assertIsNone(bd.clean_website("https://google.com/", self.S))
+        self.assertEqual(bd.clean_website("https://sites.google.com/view/wnlb", self.S),
+                         "https://sites.google.com/view/wnlb")
+
+    def test_iheart_player_pages_dropped_station_subdomains_kept(self):
+        self.assertIsNone(bd.clean_website("https://www.iheart.com/live/kiis-1234/", self.S))
+        self.assertEqual(bd.clean_website("https://kiisfm.iheart.com/", self.S), "https://kiisfm.iheart.com/")
+

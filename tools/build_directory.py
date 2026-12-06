@@ -17,7 +17,7 @@ import re
 import sys
 import urllib.request
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 USER_AGENT = "HingeRadio/1.0"
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +34,8 @@ BLOCKED_HOSTS = (
     "listen2myradio.com", "radionomy.com", "streema.com", "mytuner-radio.com",
     "onlineradiobox.com", "radio-browser.info", "radio.net", "radio.garden",
     "facebook.com", "instagram.com", "twitter.com", "x.com", "youtube.com",
+    "radiomast.io", "revma.com", "ihrhls.com", "aiir.com", "radiorethink.com",
+    "streamcontrol.net", "radiostationusa.fm",
 )
 STATE_NAMES = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
@@ -104,6 +106,12 @@ def clean_website(homepage, stream_urls):
     except ValueError:
         return None
     host = (parts.hostname or "").lower()
+    if host in ("google.com", "www.google.com"):
+        # A Google redirect wraps the real address in ?url=; any other Google page is not a station's site.
+        target = parse_qs(parts.query).get("url", [""])[0] if parts.path == "/url" else ""
+        return clean_website(target, stream_urls) if target else None
+    if host == "www.iheart.com" and parts.path.lower().startswith("/live/"):
+        return None
     if parts.scheme not in ("http", "https") or not host or port is not None:
         return None
     if parts.path.lower().endswith(STREAM_EXTENSIONS):
