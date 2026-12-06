@@ -442,7 +442,7 @@ Then a quick way to change station with the phone shut:
 
 Then a way to quiet the static while searching:
 
-- The owner asked for it, and a MUTING lamp was added after POWER and TUNED on every face. It is not yet checked on the simulator or the phone.
+- The owner asked for it, and a MUTING lamp was added after POWER and TUNED on every face. Seen on the simulator with KEXP 90.3 and Radiomast Test 97.9. The three lamps fit on one line in flex, flat, book and on the outer screen (678x466). There the row is drawn a little smaller, and the station name stays clear of the camera. In flex the readout became two rows: the name beside the frequency, then the line under the name beside the lamps. This keeps a long name such as "Radiomast Test" from being cut short. With the radio off, a tap on MUTING turned its name to dark ink and left the lamp dark. Switched on, the lamp was amber, also while a station was "Tuning in". After a relaunch it was still on. In book a tap switched it off and on. The tap on the folded name still changes station. The silence itself cannot be heard through the simulator tool, and VoiceOver's reading order (name, line under it, frequency, lamps) was read from the code, not heard. Neither has been tried on the phone yet.
 
 
 ## What has not been verified
