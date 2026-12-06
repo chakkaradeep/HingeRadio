@@ -1,0 +1,20 @@
+Hinge Radio is an FM radio for the iPhone Duo. It ships with no stations and no stream links. You add each station yourself, by pasting a stream link from the station's own website. The app plays the stream straight from the station and keeps no copy. The app has no account, no sign-in and no server of its own.
+
+To try it (about a minute):
+
+1. Open the radio (the half-open pose: the screen bent partly open, upright). With no stations, the dial says "No stations yet" and one key under the speaker reads "＋ Add a station". Tap it.
+2. Tap Paste, or type this link in the Stream link field:
+
+   https://kexp.streamguys1.com/kexp160.aac
+
+   KEXP is a Seattle station. It publishes this link for third-party players at kexp.org/streaming-urls.
+3. The app checks the link. A green lamp says "Plays · AAC, 162 kbps", and the station shows as "KEXP · 90.3 MHz · Seattle". The call sign and town come from the FCC's public list of licensed stations (one call sign is sent to the FCC; nothing about the person is).
+4. Tap Add. KEXP lands on the dial at 90.3 and in the preset row. Roll the volume wheel up (or tap it) to turn the radio on.
+
+Pasting a link to a web page, such as https://www.kexp.org/, shows "That's a web page, not a stream. Look for a Listen or Streaming page on the station's website." Links that are plain http are refused, and only FM stations can be added.
+
+"Need help finding a station?" on the Add sheet opens, in an in-app browser, a directory page of stations and their official websites. It lists official station websites only: no stream links, no streaming companies, no social media pages. It plays nothing and collects nothing. The address is fixed, and nothing about the person goes with it.
+
+The only network calls the app makes are: to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and to the directory page if the person opens it. The app asks for no location and no permission, and it contains no analytics.
+
+The station names belong to their broadcasters. Hinge Radio is not affiliated with them.
