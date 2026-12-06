@@ -79,6 +79,10 @@ import UIKit
     /// Launch with `-HingeRadioMuted YES` to run silently (for testing). Read once.
     @ObservationIgnored private let muted = UserDefaults.standard.bool(forKey: "HingeRadioMuted")
 
+    /// Whether the static and the whistle between stations are silenced (MUTING, as on old hi-fi
+    /// tuners). Kept in the app's defaults; changed only by `toggleMuting()`.
+    private(set) var muting: Bool
+
     /// Opens on the saved stations (none at first) where the radio was left.
     init(store: StationStore = StationStore()) {
         let stations = store.load()
@@ -88,6 +92,7 @@ import UIKit
         self.stations = stations
         self.store = store
         self.memory = memory
+        muting = memory.muting
         lastRemembered = radio.remembered
         log.notice("OPEN \(stations.presets.count) stations \(self.radio.position, format: .fixed(precision: 3))")
         player.onPlayback = { [weak self] in self?.reportedPlayback = $0 }
@@ -390,6 +395,14 @@ import UIKit
         log.notice("REMEMBER \(remembered.station ?? "static", privacy: .public) \(remembered.position, format: .fixed(precision: 3))")
     }
 
+    /// Flips MUTING, keeps it for next time and applies it to the sound at once.
+    func toggleMuting() {
+        muting.toggle()
+        memory.keepMuting(muting)
+        log.notice("MUTING \(self.muting ? "on" : "off", privacy: .public)")
+        updateSound()
+    }
+
     private func step(toPosition position: Double, quiet: Bool = false) {
         let before = radio.tuning.locked?.callSign
         quietTicks = quiet
@@ -602,7 +615,8 @@ import UIKit
         let levels = mix(isLive: true,
                          playing: audible == .playing,
                          strength: radio.tuning.strength,
-                         edgeDistance: radio.tuning.edgeDistance)
+                         edgeDistance: radio.tuning.edgeDistance,
+                         muting: muting)
         if muted {
             player.volume = 0
             noise.set(staticLevel: 0, whistle: 0, whistleHz: 0)
