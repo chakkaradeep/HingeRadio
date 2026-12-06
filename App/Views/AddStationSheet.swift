@@ -317,7 +317,7 @@ struct AddStationSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Need help finding a station?")
                         .font(.body.weight(.semibold))
-                    Text("A list of stations and their websites")
+                    Text("Stations by state, at radio-browser.info")
                         .font(.subheadline)
                         .foregroundStyle(Face.muted)
                 }

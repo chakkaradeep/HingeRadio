@@ -1,7 +1,8 @@
 import Foundation
 
-/// The directory of stations and their websites, opened from "Need help finding a station?". A
-/// fixed address with no query: nothing about the person goes with it.
+/// Where "Need help finding a station?" goes: Radio Browser's stations listed by US state, where
+/// each station shows its website and its stream links. A fixed address with no query: nothing
+/// about the person goes with it.
 enum DirectoryLink {
-    static let url = URL(string: "https://chakkaradeep.github.io/HingeRadio/")!
+    static let url = URL(string: "https://www.radio-browser.info/states")!
 }

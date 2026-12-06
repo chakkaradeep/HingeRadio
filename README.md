@@ -14,7 +14,7 @@ Hinge Radio is published as a reference for building on the iPhone Duo's hinge w
 
 ### The streams
 
-The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and Hinge Radio is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and, if the person opens it, to the station directory (see "The station directory" below). There is no server of ours, no account, no key, and nothing about the person is sent anywhere. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
+The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and Hinge Radio is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and, if the person opens it, to Radio Browser's list of stations by state (see "Finding a station" below). There is no server of ours, no account, no key, and nothing about the person is sent anywhere. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
 
 ### Licence
 
@@ -69,11 +69,11 @@ A phone call, Siri or an alarm pauses the radio: the power stays on, the line un
 
 ### The empty radio
 
-With no stations the radio still turns on and its wheels are still there, but the dial has nothing on it. In flex the dial says "No stations yet" across its middle, the frequency is dimmed at 98.0, and under the speaker one wide key reads "＋ Add a station" (`docs/check/80-empty-flex.png`). Flat is the same with the tall dial (`81-empty-flat.png`). Book, tent and shut show the standby face with "No stations yet" for the name and "Open the radio to add one" under it (`86-standby-empty.png`): standby has no way to add one, so the line sends you to the radio. With the radio on and no stations the lock screen shows the same two lines.
+With no stations the radio still turns on and its wheels are still there, but the dial has nothing on it. In flex the dial says "NO STATIONS YET" across its middle, in the small printed lettering of the plate's labels, on a strip of the face colour (the ticks and the needle pass behind it), the frequency is dimmed at 98.0, and under the speaker one wide key reads "＋ Add a station" (`docs/check/80-empty-flex.png`). Flat is the same with the tall dial (`81-empty-flat.png`). Book, tent and shut show the standby face with a small printed "NO STATIONS YET" where the name goes, not the big name lettering, and "Open the radio to add one" under it (`86-standby-empty.png`): standby has no way to add one, so the line sends you to the radio. With the radio on and no stations the lock screen shows the same two lines.
 
 ### Adding a station
 
-The "＋" key (the wide "＋ Add a station" key when the row is empty, the "＋" at the end of the row after that) opens the Add sheet. It is only in flex and flat; it goes away by itself when the phone leaves the pose it was opened in. The sheet:
+The "＋" key (the wide "＋ Add a station" key when the row is empty, the "＋" at the start of the row after that) opens the Add sheet. It is only in flex and flat; it goes away by itself when the phone leaves the pose it was opened in. The sheet:
 
 1. **Stream link.** Paste (or type) the link to a station's stream, which is on the station's own website, often on a Listen or Streaming page. The Paste button reads the clipboard only when it is tapped. The link is checked when it is pasted, or when you leave the field or press Go. The check follows redirects and reads the type of what answers; it gives up after 8 seconds. A link must be `https` after its redirects. It plays if it is `audio/mpeg`, `audio/aac`, `audio/aacp` or an HLS stream (`application/vnd.apple.mpegurl`, `application/x-mpegurl`). A `.pls` or `.m3u` playlist (or a playlist type) is opened and its first links are tried; one that turns out to be HLS (some servers send HLS as `audio/mpegurl` or `audio/x-mpegurl`) plays as it is. The station keeps the link as pasted (for a playlist, its entry as listed), not the address its redirects end at, which can be an edge server or carry a session token; the player follows the redirects itself. When it plays, a green lamp says "Plays · AAC, 162 kbps" (the format, and the bit rate when the stream says it).
 2. **The station.** Most streams name their call sign, and then the FCC's list is asked for that one call sign: the answer shows as "On the dial", for example "KEXP · 90.3 MHz · Seattle", with a "Change station" link (`docs/check/82-add-plays.png`). When the link does not say, the sheet asks "Which station is this?" and takes a call sign (`83-add-which-station.png`); "Find" looks it up. Only FM stations are taken: the FCC's FM and low-power FM services, licensed. An AM or internet-only station gets "Hinge Radio can only add FM stations for now."
@@ -93,11 +93,11 @@ The sheet says plainly what went wrong, in these words:
 
 There is at most one station per call sign and one per frequency. Adding a station whose frequency is already taken asks "<call sign> is at <frequency>. Replace it?"; Replace swaps it in.
 
-Under the form, "Need help finding a station?" ("A list of stations and their websites") opens the station directory (see "The station directory" below) in an in-app browser. The address is fixed, in `App/DirectoryLink.swift`, and nothing about the person goes with it.
+Under the form, "Need help finding a station?" ("Stations by state, at radio-browser.info") opens Radio Browser's list of stations by state (see "Finding a station" below) in an in-app browser. The address is fixed, in `App/DirectoryLink.swift`, and nothing about the person goes with it.
 
 ### The preset row
 
-Under the speaker, in flex and flat, is a slot with a notch for each station, in the order they were added, each call sign printed under its notch, and the "＋" key at the end (`docs/check/85-presets.png`: KEXP and KNKX in the row, the knob on KNKX at 88.5). The knob sits on the station the needle is locked on, and on none between stations. A tap on a position tunes there: the needle glides over and lands with one lock click (or jumps, with Reduce Motion on). A long press on a position offers "Remove KEXP" (the call sign varies). Past the room there is, the positions scroll sideways and the "＋" key stays put. The stations are saved in `stations.json` in the app's Application Support folder, never the caches, at most 20 of them.
+Under the speaker, in flex and flat, is the "＋" key, then a slot with a notch for each station, in the order they were added, each call sign printed under its notch. The slot is as long as its stations, one position each, so one station makes a short slot beside the "＋", not one stretched across the plate, and it grows to the right as stations are added (`docs/check/85-presets.png`: KEXP and KNKX in the row, the knob on KNKX at 88.5). The knob sits on the station the needle is locked on, and on none between stations. A tap on a position tunes there: the needle glides over and lands with one lock click (or jumps, with Reduce Motion on). A long press on a position offers "Remove KEXP" (the call sign varies). Past the room there is, the positions scroll sideways and the "＋" key stays put. The stations are saved in `stations.json` in the app's Application Support folder, never the caches, at most 20 of them.
 
 The dial shows the stations in frequency order: the tuning wheel and a tap on its halves step through them that way. The lock screen's next and previous, and the order of the row, are the order they were added.
 
@@ -154,7 +154,7 @@ With VoiceOver: "Volume" is adjustable in steps of a tenth (from off, one step u
 
 ### Book, tent and shut: standby
 
-The same face on all three. It is made to be read from across a room, with the station name and the frequency as the two biggest things on it. Under the name are the same POWER and TUNED lamps as in flex; switched off, the name is empty, and so is the line under it. With no stations the name reads "No stations yet" and the line "Open the radio to add one". The frequency is the locked station's own; between stations it is the one under the needle. It keeps one size while you tune (it is sized for five figures, so it does not jump at 100 MHz). MHz sits beside the figures on their baseline, as in flex; where the frequency's column is narrow, as in book, the figures are a little smaller to leave it room. On the outer screen the speaker grille is a band above the frequency, either way up.
+The same face on all three. It is made to be read from across a room, with the station name and the frequency as the two biggest things on it. Under the name are the same POWER and TUNED lamps as in flex; switched off, the name is empty, and so is the line under it. With no stations the name's place holds a small printed "NO STATIONS YET", in the lettering of the plate's labels, and the line under it reads "Open the radio to add one". The frequency is the locked station's own; between stations it is the one under the needle. It keeps one size while you tune (it is sized for five figures, so it does not jump at 100 MHz). MHz sits beside the figures on their baseline, as in flex; where the frequency's column is narrow, as in book, the figures are a little smaller to leave it room. On the outer screen the speaker grille is a band above the frequency, either way up.
 
 At the right edge are the same two wheels as in flex, with the same names, printed scales, ticks, clicks and VoiceOver actions: volume above, tuning below. Volume is also power: roll it up past the click or tap it to switch on, roll it down past the click or tap it again to switch off. Tuning works as in flex, including a tap on its upper or lower half to step a station, and a thumb movement tunes the same amount as in flex; on a taller wheel one wheel height just covers more of the band. In book the wheels sit at the right edge of the right panel, with the frequency to their left; the station name, the frequency and the word VOLUME start on one line across the fold, and the tuning wheel is 300 pt tall. The outer screen's camera sits in one corner, and which corner depends on the way up, so there the wheels keep a thumb's width clear of it: they stay about 104 pt in from each end of the long side, where the text keeps 80 pt. You cannot add or remove a station here, or tap a preset. Put the phone in flex to do that.
 
@@ -219,10 +219,16 @@ xcrun simctl spawn <id> log show --last 3m --style compact --predicate 'subsyste
 
 There are none in the app. The person adds them (see "Adding a station" above), and the FCC places them. The app asks the FCC's public list of licensed stations for one call sign and takes the frequency and the licence town from the answer: only licensed FM and low-power FM stations count. It knows no station and no stream address of its own, and it ships no station file. The earlier builds bundled 55 stations in four cities, with a way to find the stations around the phone ("HERE"); both are gone, and so are the tools that built the list and the allowance for plain `http` streams (a stream must be `https`).
 
-The directory of station websites, for people who cannot find a stream, is next.
+Where to look for a stream, for people who cannot find one, is next.
 
 
-## The station directory
+## Finding a station
+
+"Need help finding a station?" on the Add sheet opens `https://www.radio-browser.info/states` in an in-app browser: Radio Browser's stations, listed by state. Each station there shows its website and its stream links, so a person can copy a link and paste it into the Add sheet. Radio Browser is a community-run directory, not ours; the app only opens the page, and nothing about the person goes with it (the address is fixed, in `App/DirectoryLink.swift`). The page lists stations that Radio Browser's users have entered, not every licensed station, and a link copied from it still goes through the same check as any other.
+
+### The earlier directory site (not used)
+
+The app no longer opens the directory below. Its files are still in the repository, and could be removed.
 
 The directory is a web page for people who cannot find a station in the app: "Need help finding a station?" on the Add sheet opens it in an in-app browser. You search by call sign, town or state, and each station links to its own website, where the station's listening page is. It is in `site/` (`index.html`, `style.css`, `app.js` and the data in `stations.json`). It plays nothing. The page only loads its own `stations.json`.
 
@@ -419,7 +425,7 @@ Checked on the iPhone Duo simulator (iOS 27.1), muted, on commit `cc29409` with 
 - `83-add-which-station.png`: a KNKX link ("Plays · MP3, 128 kbps") that does not name its station, so the sheet asks "Which station is this?" with a call sign field and Find.
 - `84-add-web-page.png`: `https://www.kexp.org/` pasted: the web-page message, in red.
 - `85-presets.png`: flex with KEXP and KNKX in the preset row, the knob on KNKX, the needle at 88.5.
-- `86-standby-empty.png`: book, the standby face with "No stations yet" and "Open the radio to add one".
+- `86-standby-empty.png`: book, the standby face with "No stations yet" and "Open the radio to add one". (These four show the first empty design, with the big "No stations yet"; the later pass below made it small.)
 
 What was seen working, in flex unless noted:
 
@@ -435,12 +441,23 @@ What was seen working, in flex unless noted:
 A bug found in this pass and fixed: with the keyboard up in flex, the sheet closed itself, because the keyboard shrank the window and the app read that as a change of pose. The root view now ignores the keyboard.
 
 
+## Owner's changes after the first phone install (2026-12-05)
+
+After trying the build on the phone, the owner asked for three changes. All three were seen on the simulator (Hinge Radio Duo), not yet on the phone.
+
+- "Need help finding a station?" now opens Radio Browser's stations by state (`https://www.radio-browser.info/states`) instead of our directory site. The in-app browser showed its "Radio stations by state" page.
+- The preset row starts with the "＋" key, and the slot is only as long as its stations. With one station the row is "＋" and a short slot with that station; with two, a slot twice as long. Remove and add still work.
+- "No stations yet" is small now: on the empty dial (flex and flat) it is a small label in the plate's printed lettering on a strip of the face colour, and on the standby faces it is a small printed label where the name goes, with "Open the radio to add one" under it.
+
+Screenshots 80, 81, 85 and 86 in `docs/check/` were taken before these changes and still show the earlier design.
+
+
 ## What has not been verified
 
 - The on-phone check of this build. Nothing here was run on a real iPhone Duo; the Add flow, the empty radio, the preset row and the standby faces were seen on the simulator only.
 - VoiceOver. The simulator tool cannot drive it, so what it reads on the Add sheet, the preset row, the empty faces and the new messages has not been checked, by ear or with the Accessibility Inspector. The labels are in the code and were not heard.
 - Links other than KEXP's and KNKX's: playlists (`.pls`, `.m3u`), HLS streams, redirects, slow servers and streams that drop. They are covered by unit tests of the rules and not by a run against a live station.
-- The directory, as a published page. The site was built and tested locally; at the time of the simulator check its address answered 404, so the in-app browser opening it has not been seen showing the directory.
+- Radio Browser's pages as a way to find a link: the states page opened in the in-app browser, but copying a stream link from a station there and adding it has not been tried end to end.
 - App Review. The text in `docs/app-review-notes.md` has not been submitted.
 - How the wheels feel under a thumb. Every roll in the pocket radio pass was scripted on the simulator. Nobody has rolled them by hand.
 - The wheels on the standby face by hand. On the outer screen they end about 104 pt in from the right edge in 678x466 and 29 pt in 466x678 (where they stay 104 pt from the top and bottom); in book about 43 pt. Whether a thumb finds them easily in a tent, and whether a hand holding the phone in book rolls them by mistake, is not known.

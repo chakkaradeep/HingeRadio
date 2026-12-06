@@ -126,6 +126,8 @@ struct StandbyView: View {
         let short: CGFloat
         var name: CGFloat { 0.13 * short }
         var subtitle: CGFloat { 0.05 * short }
+        /// The printed label that stands in for the name with no stations.
+        var label: CGFloat { 0.04 * short }
         var frequency: CGFloat { 0.22 * short }
         var unit: CGFloat { 0.05 * short }
         var lamp: CGFloat { 0.05 * short }
@@ -133,7 +135,23 @@ struct StandbyView: View {
         var margin: CGFloat { 0.06 * short }
     }
 
+    @ViewBuilder
     private func name(_ metrics: Metrics) -> some View {
+        if model.radio.hasStations {
+            stationName(metrics)
+        } else {
+            // With no stations the name's place holds a small printed label, not a big name: there
+            // is no station to name, and the line under it says what to do.
+            Text(model.display.title)
+                .printed(size: metrics.label)
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func stationName(_ metrics: Metrics) -> some View {
         Text(model.display.title.isEmpty ? " " : model.display.title)
             .font(.system(size: metrics.name, weight: .bold))
             .tracking(-0.01 * metrics.name)

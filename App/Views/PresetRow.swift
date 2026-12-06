@@ -1,12 +1,13 @@
 import RadioCore
 import SwiftUI
 
-/// The preset row, under the speaker on the plates: a slot with a notch per station in
-/// the order they were added, each station's call sign printed under its notch, and a "＋" key at
-/// the end that opens the Add sheet. The knob sits on the station the needle is locked on, and on
-/// none between stations. Tapping a position tunes to it; a long press offers to remove it. Past
-/// the room there is, the positions scroll sideways and the "＋" key stays put. With no stations
-/// the row is one wide key, "＋ Add a station".
+/// The preset row, under the speaker on the plates: a "＋" key at the start that opens the Add
+/// sheet, then a slot with a notch per station in the order they were added, each station's call
+/// sign printed under its notch. The slot is as long as its stations and grows to the right as
+/// they are added. The knob sits on the station the needle is locked on, and on none between
+/// stations. Tapping a position tunes to it; a long press offers to remove it. Past the room there
+/// is, the positions scroll sideways and the "＋" key stays put. With no stations the row is one
+/// wide key, "＋ Add a station".
 ///
 /// VoiceOver reads the positions as a "Station" picker, with a "Remove" action for each station,
 /// and the "＋" key as an "Add a station" button.
@@ -27,9 +28,10 @@ struct PresetRow: View {
     /// The whole row's height: the slot, and the call signs under it.
     static func height(em: CGFloat) -> CGFloat { max(44, 1.45 * track(em: em) + Face.printed(em: em) * 1.2) }
 
-    /// The narrowest a position gets before the row scrolls: a touch target, and room for a call
-    /// sign at the printed size.
-    private static func narrowest(em: CGFloat) -> CGFloat { max(44, 4 * Face.printed(em: em)) }
+    /// The width of one position: a touch target, and room for a call sign at the printed size
+    /// with a little air either side. The slot grows by one of these per station, so a single
+    /// station makes a short slot, not one stretched across the plate.
+    private static func slot(em: CGFloat) -> CGFloat { max(44, 5 * Face.printed(em: em)) }
 
     var body: some View {
         Group {
@@ -37,8 +39,8 @@ struct PresetRow: View {
                 addKey(wide: true)
             } else {
                 HStack(alignment: .top, spacing: 0.4 * em) {
-                    positions
                     addKey(wide: false)
+                    positions
                 }
             }
         }
@@ -73,7 +75,7 @@ struct PresetRow: View {
         let knob = knob
         return GeometryReader { proxy in
             let room = proxy.size.width
-            let slot = max(Self.narrowest(em: em), room / CGFloat(presets.count))
+            let slot = Self.slot(em: em)
             let fits = slot * CGFloat(presets.count) <= room + 0.5
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
@@ -175,7 +177,7 @@ struct PresetRow: View {
 
     // MARK: - The "＋" key
 
-    /// "＋" at the end of the row, or with no stations the one wide "＋ Add a station" key. The
+    /// "＋" at the start of the row, or with no stations the one wide "＋ Add a station" key. The
     /// key shows the slot's height; the whole height of the row takes the tap.
     private func addKey(wide: Bool) -> some View {
         let track = Self.track(em: em)

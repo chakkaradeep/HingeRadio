@@ -2,7 +2,7 @@ Hinge Radio is an FM radio for the iPhone Duo. It ships with no stations and no 
 
 To try it (about a minute):
 
-1. Hold the phone upright. On an iPhone without a hinge the app shows the whole radio at once: the dial on the upper half of the screen, the speaker and a row of keys on the lower half. (On an iPhone Duo, use the half-open pose, the screen bent partly open and upright, or lay it open flat. Turned on its side, any iPhone shows a standby face where stations can't be added, and so does an iPhone Duo folded shut or stood as a tent.) With no stations, the dial says "No stations yet" and one wide key under the speaker reads "＋ Add a station". Tap it.
+1. Hold the phone upright. On an iPhone without a hinge the app shows the whole radio at once: the dial on the upper half of the screen, the speaker and a row of keys on the lower half. (On an iPhone Duo, use the half-open pose, the screen bent partly open and upright, or lay it open flat. Turned on its side, any iPhone shows a standby face where stations can't be added, and so does an iPhone Duo folded shut or stood as a tent.) With no stations, the dial says "NO STATIONS YET" and one wide key under the speaker reads "＋ Add a station". Tap it.
 2. Tap Paste, or type this link in the Stream link field:
 
    https://kexp.streamguys1.com/kexp160.aac
@@ -13,8 +13,8 @@ To try it (about a minute):
 
 Pasting a link to a web page, such as https://www.kexp.org/, shows "That's a web page, not a stream. Look for a Listen or Streaming page on the station's website." Links that are plain http are refused, and only FM stations can be added.
 
-"Need help finding a station?" on the Add sheet opens, in an in-app browser, a directory page of stations and their official websites. It lists official station websites only: no stream links, no streaming companies, no social media pages. It plays nothing and collects nothing. The address is fixed, and nothing about the person goes with it.
+"Need help finding a station?" on the Add sheet opens, in an in-app browser, https://www.radio-browser.info/states: Radio Browser, a community-run directory of radio stations, listed by state. It is not ours and the app sends it nothing about the person; the address is fixed. A station's page there shows its website and its stream links. The app plays nothing from that page: a person copies a link, pastes it into the Add sheet, and it is checked like any other.
 
-The only network calls the app makes are: to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and to the directory page if the person opens it. The app asks for no location and no permission, and it contains no analytics.
+The only network calls the app makes are: to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and to Radio Browser's page if the person opens it. The app asks for no location and no permission, and it contains no analytics.
 
 The station names belong to their broadcasters. Hinge Radio is not affiliated with them.

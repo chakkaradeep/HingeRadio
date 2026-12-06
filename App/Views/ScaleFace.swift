@@ -92,18 +92,24 @@ struct ScaleFace: View {
     private static let arrival = Animation.easeOut(duration: 0.25)
 }
 
-/// "No stations yet", centred on an empty dial glass (the half-open dial and the tall dial). In
-/// ink at full strength, over the ticks and the needle, so it reads with the radio off too.
+/// "No stations yet", centred on an empty dial glass (the half-open dial and the tall dial): a
+/// small label in the plate's printed lettering, on a strip of the face colour so the ticks and
+/// the needle pass behind it. Not dimmed with the glass, so it reads with the radio off too.
 struct NoStationsMessage: View {
     let em: CGFloat
 
     var body: some View {
+        let size = Face.printed(em: em)
         Text("No stations yet")
-            .font(.system(size: max(15, 0.62 * em), weight: .semibold))
-            .foregroundStyle(Face.ink)
-            .multilineTextAlignment(.center)
+            .printed(size: size)
+            .textCase(.uppercase)
+            .foregroundStyle(Face.muted)
+            .lineLimit(1)
             .minimumScaleFactor(0.6)
-            .padding(0.4 * em)
+            .padding(.horizontal, 0.9 * size)
+            .padding(.vertical, 0.5 * size)
+            .background(Face.face, in: Capsule())
+            .overlay(Capsule().strokeBorder(Face.ink.opacity(0.15), lineWidth: 1))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)
     }
