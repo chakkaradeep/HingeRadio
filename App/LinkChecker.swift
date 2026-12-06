@@ -4,9 +4,11 @@ import RadioCore
 
 /// What a pasted link turned out to be.
 enum LinkResult: Equatable, Sendable {
-    /// A stream that answers over https: the address to keep (a playlist's entry, for a
-    /// playlist), its format ("MP3", "AAC", "HLS"), its bitrate if it says, and the station it
-    /// names itself as, if it does.
+    /// A stream that answers over https: the address to keep, its format ("MP3", "AAC", "HLS"),
+    /// its bitrate if it says, and the station it names itself as, if it does. The address is the
+    /// link as the station publishes it (for a playlist, its entry as listed), not where its
+    /// redirects ended: those can be an edge server or carry a session token. The player follows
+    /// the redirects itself.
     case plays(stream: URL, format: String, kbps: Int?, named: NamedStation?)
     case webPage, insecure, noAnswer, unplayable
 }
@@ -49,12 +51,12 @@ actor LinkChecker {
     func check(_ url: URL) async -> LinkResult {
         let result: LinkResult
         switch await probe(url) {
-        case let .answered(kind, final, response, body):
+        case let .answered(kind, _, response, body):
             switch kind {
             case .playlist:
                 result = await checkPlaylist(await readAll(body))
             case let .stream(format):
-                result = .plays(stream: final, format: format,
+                result = .plays(stream: url, format: format,
                                 kbps: bitrate(icyBR: response?.value(forHTTPHeaderField: "icy-br")),
                                 named: icyStation(response?.value(forHTTPHeaderField: "icy-name")))
             case .webPage: result = .webPage
@@ -168,11 +170,11 @@ actor LinkChecker {
         for entry in entries {
             let result: LinkResult
             switch await probe(entry) {
-            case let .answered(kind, final, response, body):
+            case let .answered(kind, _, response, body):
                 body?.task.cancel()
                 switch kind {
                 case let .stream(format):
-                    return .plays(stream: final, format: format,
+                    return .plays(stream: entry, format: format,
                                   kbps: bitrate(icyBR: response?.value(forHTTPHeaderField: "icy-br")),
                                   named: icyStation(response?.value(forHTTPHeaderField: "icy-name")))
                 case .insecure: result = .insecure
