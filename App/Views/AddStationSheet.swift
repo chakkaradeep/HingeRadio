@@ -239,11 +239,7 @@ struct AddStationSheet: View {
                     .submitLabel(.search)
                     .focused($focus, equals: .callSign)
                     .onSubmit(findCallSign)
-                    .onChange(of: callSign) { _, text in
-                        let upper = text.uppercased()
-                        if upper != text { callSign = upper }
-                        callSignNote = nil
-                    }
+                    .onChange(of: callSign) { callSignNote = nil }
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
                     .background(Face.shade, in: RoundedRectangle(cornerRadius: 12))
