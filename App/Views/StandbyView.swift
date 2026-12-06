@@ -91,6 +91,8 @@ struct StandbyView: View {
                                 .frame(height: Self.unitFont(size: metrics.unit).lineHeight)
                                 .overlay(alignment: .bottomTrailing) { BadgeView(height: 0.12 * metrics.short) }
                         }
+                        // Leading, so a child that is too wide cannot slide the name left.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .animation(.easeOut(duration: 0.3), value: model.radio.powerOn)
                         SideWheels(model: model, em: wheelsEm)
                     }

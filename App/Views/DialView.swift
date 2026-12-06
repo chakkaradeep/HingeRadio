@@ -58,31 +58,26 @@ struct DialView: View {
 
     // MARK: - Window
 
-    /// The station name over the line under it; on the right the frequency over the power and
-    /// tuned lamps. Switched off, the name and the line are empty (the unlit power lamp says it),
-    /// and with no stations too (the glass says so), and keep their height so nothing moves. With
-    /// no stations the frequency is dimmed as when off.
+    /// Two rows that share no column width. Row one: the station name, then the frequency.
+    /// Row two: the line under the name, then the three lamps. So the name competes only with the
+    /// frequency, however wide the lamps are. Switched off, the name and the line are empty (the
+    /// unlit power lamp says it), and with no stations too (the glass says so), and keep their
+    /// height so nothing moves. With no stations the frequency is dimmed as when off.
     private func window(_ display: Display) -> some View {
         let printed = Face.printed(em: em)
         let on = model.radio.powerOn
         let title = model.radio.hasStations ? display.title : ""
         let subtitle = model.radio.hasStations ? display.subtitle : ""
-        return HStack(alignment: .firstTextBaseline, spacing: 0.8 * em) {
-            VStack(alignment: .leading, spacing: 0.1 * em) {
+        return VStack(spacing: 0.1 * em) {
+            HStack(alignment: .firstTextBaseline, spacing: 0.8 * em) {
                 Text(title.isEmpty ? " " : title)
                     .font(.system(size: 1.25 * em, weight: .bold))
                     .tracking(-0.01 * 1.25 * em)
                     .minimumScaleFactor(0.75)
-                Text(subtitle.isEmpty ? " " : subtitle)
-                    .font(.system(size: 0.74 * em))
-                    .foregroundStyle(Face.muted)
-            }
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityHidden(title.isEmpty && subtitle.isEmpty)
-            VStack(alignment: .trailing, spacing: 0.1 * em) {
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(title.isEmpty)
                 HStack(alignment: .firstTextBaseline, spacing: 0.25 * em) {
                     Text(String(format: "%.1f", model.radio.tuning.frequency))
                         .font(.system(size: 1.25 * em, weight: .medium))
@@ -92,13 +87,22 @@ struct DialView: View {
                         .printed(size: printed)
                         .foregroundStyle(Face.muted)
                 }
+                .fixedSize()
                 .opacity(on && model.radio.hasStations ? 1 : 0.35)
                 .accessibilityElement(children: .combine)
-                Lamps(powerOn: on, display: display, muting: model.muting, toggleMuting: model.toggleMuting, lampSize: 0.42 * em, glow: 0.3 * em,
-                         labelSize: printed, spacing: 0.7 * em)
+            }
+            HStack(spacing: 0.8 * em) {
+                Text(subtitle.isEmpty ? " " : subtitle)
+                    .font(.system(size: 0.74 * em))
+                    .foregroundStyle(Face.muted)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(subtitle.isEmpty)
+                Lamps(powerOn: on, display: display, muting: model.muting, toggleMuting: model.toggleMuting,
+                      lampSize: 0.42 * em, glow: 0.3 * em, labelSize: printed, spacing: 0.7 * em)
                     .frame(height: 0.74 * em * 1.2)
             }
-            .fixedSize()
         }
         .accessibilityElement(children: .contain)
     }

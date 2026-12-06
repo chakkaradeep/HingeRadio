@@ -64,28 +64,43 @@ struct Lamps: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // Never wider than the width offered: the given sizes first, then tighter spacing, then a
+        // smaller label and lamp as well.
+        ViewThatFits(in: .horizontal) {
+            row(spacing: spacing, lampSize: lampSize, glow: glow, labelSize: labelSize)
+            row(spacing: 0.5 * spacing, lampSize: lampSize, glow: glow, labelSize: labelSize)
+            row(spacing: 0.5 * spacing, lampSize: 0.8 * lampSize, glow: 0.8 * glow, labelSize: 0.8 * labelSize)
+        }
+        .animation(.easeOut(duration: 0.18), value: powerOn)
+        .animation(.easeOut(duration: 0.18), value: muting)
+        .animation(.easeOut(duration: 0.25), value: display.lamp)
+    }
+
+    private func row(spacing: CGFloat, lampSize: CGFloat, glow: CGFloat, labelSize: CGFloat) -> some View {
         HStack(spacing: spacing) {
-            lamp(name: "POWER", lit: powerOn) {
+            lamp(name: "POWER", lit: powerOn, lampSize: lampSize, labelSize: labelSize) {
                 LampLight(color: Face.lampRed, level: powerOn ? 1 : 0, size: lampSize, glow: glow)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Power")
             .accessibilityValue(powerOn ? "on" : "off")
 
-            lamp(name: "TUNED", lit: display.lamp != .off) { tunedLamp }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(tunedLabel)
-                .accessibilityValue(display.lamp == .off ? "" : display.title)
+            lamp(name: "TUNED", lit: display.lamp != .off, lampSize: lampSize, labelSize: labelSize) {
+                tunedLamp(lampSize: lampSize, glow: glow)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(tunedLabel)
+            .accessibilityValue(display.lamp == .off ? "" : display.title)
 
             Button(action: toggleMuting) {
                 // The label is printed in ink whenever muting is on, even with the radio off.
-                lamp(name: "MUTING", lit: muting) {
+                lamp(name: "MUTING", lit: muting, lampSize: lampSize, labelSize: labelSize) {
                     LampLight(color: Face.lampAmber, level: muting && powerOn ? 1 : 0, size: lampSize, glow: glow)
                 }
                 // A tap area of at least 44 pt, grown out and then taken back so the row keeps its size.
-                .padding(.vertical, tapPadding)
+                .padding(.vertical, tapPadding(lampSize: lampSize, labelSize: labelSize))
                 .contentShape(Rectangle())
-                .padding(.vertical, -tapPadding)
+                .padding(.vertical, -tapPadding(lampSize: lampSize, labelSize: labelSize))
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
@@ -93,13 +108,10 @@ struct Lamps: View {
             .accessibilityValue(muting ? "on" : "off")
             .accessibilityAddTraits(.isButton)
         }
-        .animation(.easeOut(duration: 0.18), value: powerOn)
-        .animation(.easeOut(duration: 0.18), value: muting)
-        .animation(.easeOut(duration: 0.25), value: display.lamp)
     }
 
     /// What each side of the MUTING lamp grows by to reach 44 pt tall; its width is past 44 already.
-    private var tapPadding: CGFloat { max(0, (44 - min(lampSize, labelSize * 1.2)) / 2) }
+    private func tapPadding(lampSize: CGFloat, labelSize: CGFloat) -> CGFloat { max(0, (44 - min(lampSize, labelSize * 1.2)) / 2) }
 
     private var tunedLabel: String {
         switch display.lamp {
@@ -109,7 +121,7 @@ struct Lamps: View {
         }
     }
 
-    @ViewBuilder private var tunedLamp: some View {
+    @ViewBuilder private func tunedLamp(lampSize: CGFloat, glow: CGFloat) -> some View {
         switch display.lamp {
         case .locked:
             LampLight(color: Face.lampGreen, level: 1, size: lampSize, glow: glow)
@@ -127,7 +139,7 @@ struct Lamps: View {
         }
     }
 
-    private func lamp(name: String, lit: Bool, @ViewBuilder light: () -> some View) -> some View {
+    private func lamp(name: String, lit: Bool, lampSize: CGFloat, labelSize: CGFloat, @ViewBuilder light: () -> some View) -> some View {
         HStack(spacing: 0.55 * lampSize) {
             light()
             Text(name)
