@@ -509,17 +509,20 @@ import UIKit
             sound { $0.click() }
             Task { [weak self] in                       // the second click of the double
                 try? await Task.sleep(for: .seconds(Knock.gap))
-                self?.sound { $0.click() }
+                guard let self, radio.muting else { return }   // the power click wins
+                sound { $0.click() }
             }
             knock.double()
             feelLog.notice("FEEL \(name, privacy: .public)")
         case .muteOut:
             lastTick = now
+            knock.cancel()
             sound { $0.tick(level: 1.8) }
             knock.single()
             feelLog.notice("FEEL \(name, privacy: .public)")
         case .powerClick, .lockClick:
             lastTick = now
+            knock.cancel()
             sound { $0.click() }
             clickHaptic.impactOccurred()
             clickHaptic.prepare()

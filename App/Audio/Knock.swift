@@ -9,19 +9,24 @@ import UIKit
 
     private var engine: CHHapticEngine?
     private let heavy = UIImpactFeedbackGenerator(style: .heavy)
+    /// The player of the double in flight, and the fallback's pending second impact, so `cancel()`
+    /// can stop what has not yet sounded.
+    private var player: CHHapticPatternPlayer?
+    private var pending: Task<Void, Never>?
 
     init() {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         do {
             let engine = try CHHapticEngine()
             engine.isAutoShutdownEnabled = false
+            engine.playsHapticsOnly = true
             // The system stops or resets the engine now and then (an interruption, the app going away).
             engine.stoppedHandler = { [weak self] _ in Task { @MainActor in self?.restart() } }
             engine.resetHandler = { [weak self] in Task { @MainActor in self?.restart() } }
-            try engine.start()
             self.engine = engine
+            try engine.start()
         } catch {
-            self.engine = nil
+            // Keep the engine if it was made: `prepare()` and `restart()` try to start it again.
         }
     }
 
@@ -35,16 +40,27 @@ import UIKit
     func double() {
         if play([0, Self.gap]) { return }
         heavy.impactOccurred(intensity: 1)
-        Task { [heavy] in
+        pending = Task { [heavy] in
             try? await Task.sleep(for: .seconds(Self.gap))
+            guard !Task.isCancelled else { return }
             heavy.impactOccurred(intensity: 1)
+            heavy.prepare()
         }
+    }
+
+    /// Drops whatever of the last double has not sounded yet.
+    func cancel() {
+        pending?.cancel()
+        pending = nil
+        try? player?.stop(atTime: CHHapticTimeImmediate)
+        player = nil
     }
 
     /// One heavy knock.
     func single() {
         if play([0]) { return }
         heavy.impactOccurred(intensity: 1)
+        heavy.prepare()
     }
 
     /// Plays a sharp tap at each time; false when there is no Core Haptics or it failed.
@@ -58,7 +74,9 @@ import UIKit
         }
         do {
             let pattern = try CHHapticPattern(events: events, parameters: [])
-            try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+            let player = try engine.makePlayer(with: pattern)
+            try player.start(atTime: CHHapticTimeImmediate)
+            self.player = player
             return true
         } catch {
             restart()

@@ -135,7 +135,7 @@ Each control ticks or clicks like a mechanical one, with a small sound and a mat
 
 - The ridges drawn on each wheel are spaced one tick apart, so each tick is a ridge going past.
 - The tuning wheel gives a soft tick for each ridge it passes (every 1/160 of the band, about 0.13 MHz) and a firmer click when it settles on a station. A fast roll gives at most about 30 ticks a second, so it sounds like a ratchet.
-- The volume wheel clicks where it switches on and off, and gives a very soft tick every 0.05 of its travel while on.
+- The volume wheel clicks where it switches on and off, and gives a very soft tick every 0.05 of its travel while on. There is no tick inside the mute step (the first step above off), which has its own knocks.
 - A preset tap gives one lock click when the needle lands.
 - Each wheel gives one firmer stop when it reaches the end of its travel.
 
@@ -164,7 +164,7 @@ While the radio is on, the lock screen and Control Center show what is playing (
 - While the needle moves between stations, the frequency is written at most every 0.25 second.
 - Switched off on the radio itself (the volume wheel, a tap on it, or VoiceOver), it is cleared. Switched off by Pause on the lock screen or in Control Center, or by headphones going, the card stays, paused, so Play on it switches the radio back on, in the background too.
 
-With VoiceOver: "Volume" is adjustable in steps of a tenth (from off, one step up switches on at the click; a step down past the click switches off) and a double-tap switches the radio on or off; "Tuning" is adjustable to the next or previous station and reads the station name and its frequency; the preset positions read as a "Station" picker with a "Remove" action for each station, and the "＋" key as an "Add a station" button; the badge has an "About the dial" action. With Reduce Motion on, a flick or a step jumps to the station instead of gliding.
+With VoiceOver: "Volume" is adjustable in steps of a tenth (from off, one step up switches on at the click and lands in the mute step, "Muting, 15 percent"; a step down past the click switches off) and a double-tap switches the radio on or off; "Tuning" is adjustable to the next or previous station and reads the station name and its frequency; the preset positions read as a "Station" picker with a "Remove" action for each station, and the "＋" key as an "Add a station" button; the badge has an "About the dial" action. With Reduce Motion on, a flick or a step jumps to the station instead of gliding.
 
 ### Book, tent and shut: standby
 

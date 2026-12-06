@@ -1,3 +1,5 @@
+> **Superseded** by `2026-12-05-mute-click-design.md`. Only "The how, as decided" (the `mix` rule) still stands; the tappable lamp, "Kept" and the VoiceOver button below no longer do.
+
 # MUTING: quiet between stations — short design
 
 ## Why

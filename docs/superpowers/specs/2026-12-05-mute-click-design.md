@@ -1,6 +1,6 @@
 # MUTING on the volume wheel: the mute click — short design
 
-Supersedes the "How" and "Kept" parts of `2026-12-05-muting-design.md`. The rule in `mix` stays.
+Supersedes the Where, How, Look, Kept and VoiceOver parts of `2026-12-05-muting-design.md`. The rule in `mix` stays.
 
 ## Why
 
