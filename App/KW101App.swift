@@ -2,7 +2,7 @@ import RadioCore
 import SwiftUI
 
 @main
-struct HingeRadioApp: App {
+struct KW101App: App {
     @State private var model = RadioModel()
     /// The app's phase across all its scenes.
     @Environment(\.scenePhase) private var scenePhase

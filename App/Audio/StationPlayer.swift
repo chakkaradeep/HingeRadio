@@ -19,7 +19,7 @@ import RadioCore
     private var reportedPlaying = false
     /// The 0.1 s check, running only while the connection has work; it ends itself once idle.
     private var checking: Task<Void, Never>?
-    private let log = Logger(subsystem: "HingeRadio", category: "sound")
+    private let log = Logger(subsystem: "KW101", category: "sound")
 
     func want(_ station: Station?) {
         connection.want(station, at: Self.now)

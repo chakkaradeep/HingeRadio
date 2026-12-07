@@ -7,10 +7,10 @@ import RadioCore
 struct StationStore {
     let folder: URL
 
-    private static let log = Logger(subsystem: "HingeRadio", category: "stations")
+    private static let log = Logger(subsystem: "KW101", category: "stations")
 
     /// The folder is made on the first save.
-    init(folder: URL = URL.applicationSupportDirectory.appending(path: "HingeRadio", directoryHint: .isDirectory)) {
+    init(folder: URL = URL.applicationSupportDirectory.appending(path: "KW101", directoryHint: .isDirectory)) {
         self.folder = folder
     }
 

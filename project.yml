@@ -1,4 +1,4 @@
-name: HingeRadio
+name: KW101
 options:
   bundleIdPrefix: com.example
   deploymentTarget:
@@ -7,7 +7,7 @@ packages:
   RadioCore:
     path: Packages/RadioCore
 targets:
-  HingeRadio:
+  KW101:
     type: application
     platform: iOS
     sources: [App]
@@ -15,7 +15,7 @@ targets:
       - package: RadioCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.HingeRadio
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.KW101
         SWIFT_VERSION: "6"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -23,6 +23,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
+        CFBundleDisplayName: KW-101
         UILaunchScreen: {}
         # Lets the wheels, the needle and the glides draw at 120 frames a second on ProMotion.
         CADisableMinimumFrameDurationOnPhone: true

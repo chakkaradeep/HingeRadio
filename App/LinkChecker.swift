@@ -30,7 +30,7 @@ actor LinkChecker {
     static let timeout: TimeInterval = 8
 
     private let session: URLSession
-    private let log = Logger(subsystem: "HingeRadio", category: "add")
+    private let log = Logger(subsystem: "KW101", category: "add")
 
     init() {
         let configuration = URLSessionConfiguration.ephemeral
@@ -40,7 +40,7 @@ actor LinkChecker {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
-        configuration.httpAdditionalHeaders = ["User-Agent": "HingeRadio/1.0"]
+        configuration.httpAdditionalHeaders = ["User-Agent": "KW101/1.0"]
         session = URLSession(configuration: configuration, delegate: HTTPSRedirectsOnly(), delegateQueue: nil)
     }
 

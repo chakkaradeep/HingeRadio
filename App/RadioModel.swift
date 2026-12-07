@@ -37,12 +37,12 @@ import UIKit
     @ObservationIgnored private var hingeAngle: Double?
     @ObservationIgnored private var hingeStatus: HingeStatus?
     @ObservationIgnored private let frames = FrameClock()
-    @ObservationIgnored private let log = Logger(subsystem: "HingeRadio", category: "dial")
-    @ObservationIgnored private let soundLog = Logger(subsystem: "HingeRadio", category: "sound")
+    @ObservationIgnored private let log = Logger(subsystem: "KW101", category: "dial")
+    @ObservationIgnored private let soundLog = Logger(subsystem: "KW101", category: "sound")
     @ObservationIgnored private let player = StationPlayer()
     @ObservationIgnored private let noise = NoiseEngine()
     @ObservationIgnored private let nowPlaying = NowPlayingCenter()
-    @ObservationIgnored private let feelLog = Logger(subsystem: "HingeRadio", category: "feel")
+    @ObservationIgnored private let feelLog = Logger(subsystem: "KW101", category: "feel")
     @ObservationIgnored private let tickHaptic = UIImpactFeedbackGenerator(style: .light)
     @ObservationIgnored private let clickHaptic = UIImpactFeedbackGenerator(style: .rigid)
     /// The knocks of the mute step.
@@ -82,8 +82,8 @@ import UIKit
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
     /// Whether the network was last seen satisfied; nil until the monitor's first update.
     @ObservationIgnored private var networkSatisfied: Bool?
-    /// Launch with `-HingeRadioMuted YES` to run silently (for testing). Read once.
-    @ObservationIgnored private let muted = UserDefaults.standard.bool(forKey: "HingeRadioMuted")
+    /// Launch with `-KW101Muted YES` to run silently (for testing). Read once.
+    @ObservationIgnored private let muted = UserDefaults.standard.bool(forKey: "KW101Muted")
 
     /// Whether the radio is silenced (MUTING): it is on and the volume wheel is in the mute step,
     /// the first above OFF. The station keeps connecting; nothing is heard until the wheel leaves.
@@ -93,8 +93,6 @@ import UIKit
     init(store: StationStore = StationStore()) {
         let stations = store.load()
         let memory = StationMemory()
-        memory.forgetOldBand()
-        memory.forgetOldMuting()
         radio = Radio(stations: stations.dial, station: memory.station, position: memory.position)
         self.stations = stations
         self.store = store
@@ -434,7 +432,7 @@ import UIKit
                 MainActor.assumeIsolated { self?.networkChanged(satisfied: satisfied) }
             }
         }
-        pathMonitor.start(queue: DispatchQueue(label: "HingeRadio.network"))
+        pathMonitor.start(queue: DispatchQueue(label: "KW101.network"))
     }
 
     private func networkChanged(satisfied: Bool) {

@@ -7,7 +7,7 @@ import UIKit
 /// buttons (`MPRemoteCommandCenter`). It holds no rules: `RadioModel` says what to show
 /// (`Radio.nowPlaying`) and what each button does.
 @MainActor final class NowPlayingCenter {
-    private let log = Logger(subsystem: "HingeRadio", category: "nowplaying")
+    private let log = Logger(subsystem: "KW101", category: "nowplaying")
     /// What was last written; nil while nothing is shown (the radio off).
     private var written: NowPlaying?
     /// When it was written (`ProcessInfo.systemUptime`); nil before the first write.

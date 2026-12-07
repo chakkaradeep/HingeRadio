@@ -5,12 +5,8 @@ import RadioCore
 /// app's defaults so it opens there next time (see `Radio.init(stations:config:poseConfig:station:position:)`,
 /// which decides what a saved value is worth). Written only when the needle settles, never per frame.
 struct StationMemory {
-    static let stationKey = "HingeRadioStation"
-    static let positionKey = "HingeRadioPosition"
-    /// What the old tappable MUTING lamp kept. Muting is now the volume wheel's first step.
-    static let oldMutingSetting = "HingeRadioMuting"
-    /// Where the bands' radio kept its band. The bands are gone.
-    static let oldBandSetting = "HingeRadioBand"
+    static let stationKey = "KW101Station"
+    static let positionKey = "KW101Position"
 
     private let defaults: UserDefaults
 
@@ -31,10 +27,4 @@ struct StationMemory {
         }
         defaults.set(remembered.position, forKey: Self.positionKey)
     }
-
-    /// Drops the setting the old tappable MUTING lamp kept; called at launch.
-    func forgetOldMuting() { defaults.removeObject(forKey: Self.oldMutingSetting) }
-
-    /// Drops the band the old radio kept; called at launch.
-    func forgetOldBand() { defaults.removeObject(forKey: Self.oldBandSetting) }
 }

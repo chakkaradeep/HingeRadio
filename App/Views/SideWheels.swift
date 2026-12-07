@@ -25,7 +25,7 @@ struct SideWheels: View {
     static let tuningMinHeight: CGFloat = 140
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let log = Logger(subsystem: "HingeRadio", category: "wheels")
+    private let log = Logger(subsystem: "KW101", category: "wheels")
 
     var body: some View {
         let size = Face.printed(em: em)
