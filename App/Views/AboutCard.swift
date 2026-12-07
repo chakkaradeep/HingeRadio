@@ -1,3 +1,4 @@
+import RadioCore
 import SwiftUI
 
 /// The "About the dial" sheet: where the stations and the streams come from, and whose the
@@ -5,6 +6,14 @@ import SwiftUI
 /// text-size setting.
 struct AboutCard: View {
     @Environment(\.dismiss) private var dismiss
+    let fullDial: FullDial
+    /// Set when "Restore a purchase" found nothing, under the link. The card's own: a newly
+    /// opened card starts without it.
+    @State private var notFound = false
+    /// True while a restore is in flight, so a second tap does nothing.
+    @State private var restoring = false
+    /// The restore in flight; cancelled when the card goes, so it then does nothing more.
+    @State private var restoreWork: Task<Void, Never>?
 
     /// One credit: what it is for, and who it is owed to.
     private struct Credit: Identifiable {
@@ -46,6 +55,7 @@ struct AboutCard: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
+                    fullDialEntry
                     Text("The station names belong to their broadcasters. KW-101 is not affiliated with them.")
                         .foregroundStyle(Face.muted)
                 }
@@ -57,5 +67,57 @@ struct AboutCard: View {
         .padding(EdgeInsets(top: 28, leading: 24, bottom: 8, trailing: 24))
         .presentationBackground(Face.face)
         .preferredColorScheme(.light)
+        .onDisappear { restoreWork?.cancel() }
+    }
+
+    private static let noPurchase = "No purchase found for this Apple Account."
+
+    /// What the full dial is, and a way to restore it. Information, not a second place to sell.
+    private var fullDialEntry: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("The full dial".uppercased())
+                .font(.footnote.weight(.bold))
+                .tracking(1.4)
+                .foregroundStyle(Face.muted)
+                .accessibilityHidden(true)
+            if fullDial.owned {
+                Text("Yours. This radio holds \(StationList.limit) stations.")
+            } else {
+                Text("This radio holds \(StationList.freeLimit) stations. The full dial holds \(StationList.limit), for one payment.")
+                Button(action: restore) {
+                    Text("Restore a purchase")
+                        .font(.body.weight(.semibold))
+                        .underline()
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if notFound {
+                    Text(Self.noPurchase)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Face.lampRed)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// Found, the entry turns into the owned one by itself, as it reads `fullDial.owned`;
+    /// not found, it says so, and says it aloud.
+    private func restore() {
+        guard !restoring else { return }
+        restoring = true
+        notFound = false
+        restoreWork = Task {
+            // A task of its own, so leaving the card never cancels the store call itself.
+            let found = await Task { @MainActor in await fullDial.restore() }.value
+            if Task.isCancelled { return }
+            restoring = false
+            if !found {
+                notFound = true
+                AccessibilityNotification.Announcement(Self.noPurchase).post()
+            }
+        }
     }
 }

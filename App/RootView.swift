@@ -78,7 +78,7 @@ struct RootView: View {
         .sheet(isPresented: $aboutShown) {
             // The height is worked out from the upright fold: half the window less the fold's clear
             // band. On its side the fold is vertical, so the card simply covers the lower part.
-            AboutCard()
+            AboutCard(fullDial: fullDial)
                 .presentationDetents([.height(max(windowHeight / 2 - Face.foldClearance - Self.sheetExtra, 0))])
         }
         .sheet(isPresented: $addShown) {
