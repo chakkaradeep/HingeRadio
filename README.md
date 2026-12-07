@@ -14,7 +14,7 @@ KW-101 is published as a reference for building on the iPhone Duo's hinge with S
 
 ### The streams
 
-The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and KW-101 is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and, if the person opens it, to Radio Browser's "Stations near me" page (see "Finding a station" below). There is no server of ours, no account, no key, and the app sends nothing about the person anywhere. That page can ask for a location, at the person's tap; the section below says what happens then. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
+The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and KW-101 is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, if the person opens it, to Radio Browser's "Stations near me" page (see "Finding a station" below), and to the App Store, for the one purchase (see "The full dial" below). There is no server of ours, no account of our own, no sign-in, no key, and the app sends nothing about the person anywhere. Apple handles the payment. That page can ask for a location, at the person's tap; the section below says what happens then. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
 
 ### Licence
 
@@ -79,6 +79,20 @@ The "＋" key (the wide "＋ Add a station" key when the row is empty, the "＋"
 2. **The station.** Most streams name their call sign, and then the FCC's list is asked for that one call sign: the answer shows as "On the dial", for example "KEXP · 90.3 MHz · Seattle", with a "Change station" link (`docs/check/82-add-plays.png`). When the link does not say, the sheet asks "Which station is this?" and takes a call sign or a name (`83-add-which-station.png`, which shows the field before it took names); "Find" (or Return) looks it up. A call sign (K or W and two or three letters) is asked of the FCC, and a licensed FM or low-power FM station is placed at its frequency and town. Anything else, or a call sign the FCC does not list as FM, is an internet station: "Radiomast · 97.9 MHz · Internet radio", with the line "Not in the FCC's list, so it goes on the dial as an internet station, at a free spot." (A mistyped call sign shows the same way, so the line says why.)
 3. **Add.** One "Add" button puts the station on the dial at its frequency and in the preset row, tunes to it, and closes the sheet.
 
+A radio holds 3 stations free. With 3 or more and no full dial, the note under the link field ends: "Your radio holds 3 stations. Get the full dial and add more." (`docs/check/90-full-dial-note.png`). Once the link is checked and the station found, the sheet shows, where Add would be, the offer (`91-full-dial-offer.png`): "Your radio holds 3 stations. To add <station>:", then "Get the full dial · <price from the App Store>", then "Replace last station", then "The full dial holds 20 stations. One payment, no subscription." (with " Shared with your family through Family Sharing." when the store says so), then a "Restore a purchase" link. The app never brings the offer up by itself, and nothing on the radio's faces or the "＋" key changed.
+
+"Replace last station" is free. The last station is the one at the end of the preset row, the one added most recently. It asks first, naming the station ("Replace RADIOMAST TEST with KEXP?", Replace or Cancel; `92-replace-last.png`). On Replace the new station takes that place, the sheet closes and the radio tunes to it.
+
+Buying happens only on this sheet. Bought: the station goes on the dial and the sheet closes, as Add does. Cancelled: nothing is said. Ask to Buy: "Waiting for approval. The dial opens up when the purchase is approved." under the paid button, which is off while it shows; the station is not added, and the purchase is taken when it arrives, with the sheet open or shut. Failed: "The purchase did not go through. Try again." The store not answering (`93-store-no-answer.png`): the paid button is off with no price, the sheet says "The App Store did not answer." with a "Try again" link, and "Replace last station" and the radio still work. A restore that finds nothing says "No purchase found for this Apple Account." under the link. Each message sits by the control it is about and is spoken to VoiceOver. Once the sheet has closed it does nothing more: a purchase that lands afterwards is still the radio's, but the station is not added.
+
+### The full dial
+
+The one purchase in the app. It is room on the radio, not stations: a radio holds 3 stations free, and 20 with the full dial ($2.99, one payment, no subscription, shared through Family Sharing). The app does not own, host or license any stream, so nothing about a station is sold. The limit stops adding only. It never removes, hides or silences a station: a radio holding more than 3 without the full dial (after a refund, or when Family Sharing ends) keeps and plays every one, can remove, and cannot add until it is under 3. Loading the saved stations always allows 20. When Add is answered at the limit, the order is: already on the radio; a licensed station on another licensed station's frequency (the usual "Replace it?" question); then the limit. The rules are `StationList.freeLimit` (3) and `StationList.limit` (20) in `Packages/RadioCore`.
+
+The About card, opened from the badge, has a third entry, "THE FULL DIAL" (`docs/check/61-about.png` shows it on a free radio, retaken; `94-about-full-dial.png` shows it when owned). Free: "This radio holds 3 stations. The full dial holds 20, for one payment." with "Restore a purchase" (and "No purchase found for this Apple Account." if nothing is found). Owned: "Yours. This radio holds 20 stations." The card has no price and no buy button.
+
+The purchase is in `App/FullDial.swift`, StoreKit 2: product `kw101.fulldial`, non-consumable, Family Sharing on. Only a verified, unrevoked transaction counts, and a family member's shared purchase counts the same. The app keeps one yes or no on the phone, the last answer, so an owner is not shown the offer before the store answers; it corrects it whenever the store answers. There is no account or sign-in of the app's own, no server and no analytics. The log says only `STORE owned`, `STORE free` or `STORE no answer` (subsystem `KW101`, category `store`). The product does not exist in App Store Connect yet (see "What has not been verified").
+
 The sheet says plainly what went wrong, in these words:
 
 | Words | When |
@@ -103,7 +117,7 @@ Under the form, "Need help finding a station?" ("Stations near you, at radio-bro
 
 ### The preset row
 
-Under the speaker, in flex and flat, is the "＋" key, then a slot with a notch for each station, in the order they were added, each call sign printed under its notch. Each position is as wide as its label needs (an internet station's longer name gets a wider one, up to nine letters' room, and shrinks past that), so the slot is as long as its stations, so one station makes a short slot beside the "＋", not one stretched across the plate, and it grows to the right as stations are added (`docs/check/85-presets.png`: Radiomast Test and KEXP in the row, the knob on KEXP at 90.3). The knob sits on the station the needle is locked on, and on none between stations. A tap on a position tunes there: the needle glides over and lands with one lock click (or jumps, with Reduce Motion on). A long press on a position offers "Remove KEXP" (the call sign varies). Past the room there is, the positions scroll sideways and the "＋" key stays put. The stations are saved in `stations.json` in the app's Application Support folder, never the caches, at most 20 of them.
+Under the speaker, in flex and flat, is the "＋" key, then a slot with a notch for each station, in the order they were added, each call sign printed under its notch. Each position is as wide as its label needs (an internet station's longer name gets a wider one, up to nine letters' room, and shrinks past that), so the slot is as long as its stations, so one station makes a short slot beside the "＋", not one stretched across the plate, and it grows to the right as stations are added (`docs/check/85-presets.png`: Radiomast Test and KEXP in the row, the knob on KEXP at 90.3). The knob sits on the station the needle is locked on, and on none between stations. A tap on a position tunes there: the needle glides over and lands with one lock click (or jumps, with Reduce Motion on). A long press on a position offers "Remove KEXP" (the call sign varies). Past the room there is, the positions scroll sideways and the "＋" key stays put. The stations are saved in `stations.json` in the app's Application Support folder, never the caches, at most 3 of them, or 20 with the full dial.
 
 The dial shows the stations in frequency order: the tuning wheel and a tap on its halves step through them that way. The lock screen's next and previous, and the order of the row, are the order they were added.
 
@@ -251,10 +265,28 @@ The page lists stations that Radio Browser's users have entered with a known loc
 ## Tests
 
 ```
-swift test --package-path Packages/RadioCore          # 243 tests
+swift test --package-path Packages/RadioCore          # 255 tests
 ```
 
-On 2026-12-05, on the add-a-station branch, the Swift suite passed 227 of 227. With the four muting tests in `MixTests` the suite was 231; the mute step's tests (where the step is, the radio muting only in it, the feel going in and coming out) bring it to 237. There is no Python suite any more: its tests were all for the directory site's builder, which is gone (see the note of that date below), and `build_stations.py` went before it. `tools/build_badge.py`, which draws the badge, has no tests. The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), the tap on the folded face's name (the next station, round the ends, nowhere with one station or none), muting (the station, the static and the whistle all silent, the mute step on the volume wheel and its feel), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
+On 2026-12-05, on the add-a-station branch, the Swift suite passed 227 of 227. With the four muting tests in `MixTests` the suite was 231; the mute step's tests (where the step is, the radio muting only in it, the feel going in and coming out) bring it to 237. There is no Python suite any more: its tests were all for the directory site's builder, which is gone (see the note of that date below), and `build_stations.py` went before it. `tools/build_badge.py`, which draws the badge, has no tests. The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), the tap on the folded face's name (the next station, round the ends, nowhere with one station or none), muting (the station, the static and the whistle all silent, the mute step on the volume wheel and its feel), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
+
+The suite is 255 tests; it was 243 before the full dial. The 12 new ones cover: the room for a radio with and without the full dial, Add refusing at the limit it is given, a radio over the free limit keeping every station and refusing more, loading always keeping 20, a taken frequency asked about before the limit, when the offer is due and when the note is due, and Replace last station (taking the last place, refusing what Add refuses, and the cases with an internet station).
+
+The app has a test target of its own, `KW101Tests` (`AppTests/FullDialTests.swift`, 10 tests, Swift Testing with StoreKitTest, hosted in the app):
+
+```
+xcodegen generate
+xcodebuild test -project KW101.xcodeproj -scheme KW101 \
+  -destination 'platform=iOS Simulator,id=<simulator id>' -derivedDataPath build/DerivedData
+```
+
+They buy, fail, refund, restore and approve Ask to Buy against a local store file, `StoreKit/KW101.storekit`, with no App Store account and no network. The file is in the test bundle only and never ships. The scheme carries it too, so a run from Xcode can buy against it. The app does not start its own purchase object while it is only hosting the tests. A plain `simctl launch` does not use the store file, which is why the launch arguments below exist.
+
+Debug builds only (not in a Release build): `-KW101FullDialPin owned` or `-KW101FullDialPin free` fixes the answer, and the store is never asked. With `free`, `-KW101FullDialPrice '$2.99'` makes the offer ready with that price and a buy that succeeds for that run only; `free` with no price is the store not answering.
+
+```
+xcrun simctl launch <id> com.example.KW101 -KW101Muted YES -KW101FullDialPin free -KW101FullDialPrice '$2.99'
+```
 
 
 The dated sections that follow, up to "What was checked in the earlier acceptance passes", are a record of past checks. They describe earlier builds that had bundled city bands (and, later, HERE). The band switch, the cities, HERE and the plain-http allowance they mention are gone. Their text is left as it was.
@@ -529,7 +561,23 @@ Seen on the simulator at the new size, in that order: the note about Radio Brows
 They are notices, not terms of use: nobody has to agree to them, and no lawyer has read the wording. The terms are still an open item in `docs/release-checklist.md`. Not seen: the largest text sizes, VoiceOver, and the phone.
 
 
+## The full dial (2026-12-06)
+
+The radio held up to 20 stations free. It now holds 3 free, and 20 with one purchase, the full dial, at $2.99 (see "The full dial" under "Adding a station"). It is room, not stations: the app still ships with none and owns no stream. Rules in `RadioCore`: `StationList.freeLimit` is 3 and `limit` is 20, and the limit stops adding only. Words and the offer are in `App/Views/AddStationSheet.swift` and `App/Views/AboutCard.swift`; the purchase is `App/FullDial.swift`. Tests: RadioCore 255 (243 before); the app's first test target, `KW101Tests`, 10 tests against a local store file. Captures in `docs/check/`: `90-full-dial-note.png`, `91-full-dial-offer.png`, `92-replace-last.png`, `93-store-no-answer.png`, `94-about-full-dial.png`, and `61-about.png` retaken. The About card now shows a third entry.
+
+Seen on the "Hinge Radio Duo" simulator (iOS 27.1) with the debug launch arguments, which stand in for the store: the note at 3 stations, the offer, the question before Replace last station, the store not answering, and the About card owned and free. "Waiting for approval" and "The purchase did not go through" were seen through a temporary edit that was removed.
+
+Also fixed in this pass: the About card could open as a thin sliver on a fresh launch with the radio off, because its height was read only inside the sheet's closure. `main` had the same fault (commit 6303631).
+
+Not verified: see the full dial's lines under "What has not been verified".
+
 ## What has not been verified
+
+- The full dial, on a real purchase. The product does not exist in App Store Connect yet, and the bundle ID is a placeholder. Buying, restoring, a refund and Ask to Buy ran only in the tests, against the local store file. On screen, the states were seen through the debug launch arguments; "waiting" and "failed" through a temporary edit that was removed.
+- Family Sharing. It needs real accounts and was not tried.
+- Two quick taps on the paid button. They were tried on the simulator, whose taps are slow; the guard against a second purchase is in the code and was not seen to hold under a real double tap.
+- A system "Sign in to Apple Account" alert appeared once on the simulator during the very first test run and did not come back. What caused it is not known.
+- VoiceOver on the full dial's messages. The labels and announcements were read in the code, not heard.
 
 - The on-phone check of this build. Nothing here was run on a real iPhone Duo; the Add flow, the empty radio, the preset row and the standby faces were seen on the simulator only.
 - VoiceOver. The simulator tool cannot drive it, so what it reads on the Add sheet, the preset row, the empty faces and the new messages has not been checked, by ear or with the Accessibility Inspector. The labels are in the code and were not heard.

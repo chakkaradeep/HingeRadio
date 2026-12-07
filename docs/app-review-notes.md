@@ -1,4 +1,4 @@
-KW-101 is an FM radio for the iPhone Duo. It ships with no stations and no stream links. You add each station yourself, by pasting a stream link from the station's own website. The app plays the stream straight from the station and keeps no copy. The app has no account, no sign-in and no server of its own.
+KW-101 is an FM radio for the iPhone Duo. It ships with no stations and no stream links. You add each station yourself, by pasting a stream link from the station's own website. The app plays the stream straight from the station and keeps no copy. The app has no account, no sign-in and no server of its own. It has one in-app purchase, described below.
 
 To try it (about a minute):
 
@@ -15,8 +15,16 @@ Pasting a link to a web page, such as https://www.kexp.org/, shows "That's a web
 
 "Need help finding a station?" on the Add sheet opens, in an in-app browser, https://www.radio-browser.info/near: the "Stations near me" page of Radio Browser, a community-run directory of radio stations. It is not ours and the app sends it nothing about the person; the address is fixed. The page has a "Use my location" button. If a person taps it, the in-app browser (Safari) asks whether the website may use their location, and the page sends Radio Browser a position that it says is rounded to about 1 km and not saved. That request is Safari's and the website's: the app never sees the position. A station's page there shows its website and its stream links. The app plays nothing from that page: a person copies a link, pastes it into the Add sheet, and it is checked like any other.
 
-The only network calls the app makes are: to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and to Radio Browser's page if the person opens it. The app itself asks for no location and no permission, and it contains no analytics. The only location prompt a person can meet is Safari's, for Radio Browser's page, as described above.
+The only network calls the app makes are: to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, to the App Store for the one purchase, and to Radio Browser's page if the person opens it. The app itself asks for no location and no permission, and it contains no analytics. The only location prompt a person can meet is Safari's, for Radio Browser's page, as described above.
 
-The Add sheet says both things to the person. About the directory, just above "Need help finding a station?": "You can always paste a link yourself. If you would rather browse, Radio Browser is a community-run directory of stations. It is separate from KW-101, which does not run it or choose what it lists. If you let it use your location, that goes to Radio Browser, not to KW-101." About the streams, last on the sheet: "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them."
+The full dial (in-app purchase, product `kw101.fulldial`, non-consumable, $2.99, Family Sharing on). It is room on the radio, not stations or streams: the app owns, hosts and licenses none. The radio is free and holds 3 stations. The full dial makes room for 20, for one payment, with no subscription. It never removes or silences a station. The app has no account or sign-in of its own; Apple handles the payment.
+
+To reach the offer, the radio needs three stations, so the review needs four stream links: KEXP's above, and three more.
+
+   Three more links: to be added before submission.
+
+Put the three on the radio the same way (steps 2 to 4), then open the Add sheet a fourth time and paste the fourth link. Under the note "Your radio holds 3 stations. Get the full dial and add more.", once the link is checked, the sheet shows "Your radio holds 3 stations. To add <station>:" with "Get the full dial" and its price, "Replace last station", and "Restore a purchase". "Replace last station" is the free way on: it asks first, then swaps the station added most recently for the new one. "Restore a purchase" is on that offer and on the About card (a long press on the badge, the entry "THE FULL DIAL"), which also says whether the full dial is owned. The app never brings the offer up by itself.
+
+The Add sheet also says two things to the person. About the directory, just above "Need help finding a station?": "You can always paste a link yourself. If you would rather browse, Radio Browser is a community-run directory of stations. It is separate from KW-101, which does not run it or choose what it lists. If you let it use your location, that goes to Radio Browser, not to KW-101." About the streams, last on the sheet: "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them."
 
 The station names belong to their broadcasters. KW-101 is not affiliated with them.
