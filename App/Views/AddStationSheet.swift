@@ -66,6 +66,8 @@ struct AddStationSheet: View {
     private static let typeACallSign = "Type a call sign such as KEXP, or the station's name."
     private static let internetNote = "Not in the FCC's list, so it goes on the dial as an internet station, at a free spot."
     private static let fccNoAnswer = "The FCC's list didn't answer. Try again."
+    private static let aboutDirectory = "You can always paste a link yourself. If you would rather browse, Radio Browser is a community-run directory of stations. It is separate from KW-101, which does not run it or choose what it lists. If you let it use your location, that goes to Radio Browser, not to KW-101."
+    private static let responsibility = "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them."
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -80,7 +82,9 @@ struct AddStationSheet: View {
                         addSection
                     }
                     Spacer(minLength: 12)
+                    directoryNote
                     directoryButton
+                    responsibilityNote
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 8)
@@ -180,9 +184,7 @@ struct AddStationSheet: View {
     @ViewBuilder private var linkStatus: some View {
         switch check {
         case .idle:
-            Text(Self.note)
-                .font(.subheadline)
-                .foregroundStyle(Face.muted)
+            aside(Self.note)
         case .checking:
             EmptyView()
         case let .failed(text):
@@ -268,10 +270,7 @@ struct AddStationSheet: View {
                 .font(.title3.weight(.semibold))
                 .accessibilityLabel("\(station.name), \(Self.mhz(station.frequency)) megahertz, \(station.place)")
             if station.isInternet {
-                Text(Self.internetNote)
-                    .font(.subheadline)
-                    .foregroundStyle(Face.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                aside(Self.internetNote)
             }
             Button {
                 callSign = ""
@@ -319,7 +318,7 @@ struct AddStationSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Need help finding a station?")
                         .font(.body.weight(.semibold))
-                    Text("Stations by state, at radio-browser.info")
+                    Text("Stations near you, at radio-browser.info")
                         .font(.subheadline)
                         .foregroundStyle(Face.muted)
                 }
@@ -337,6 +336,16 @@ struct AddStationSheet: View {
         .accessibilityHint("Opens a website")
     }
 
+    // MARK: - Notices
+
+    /// Above "Need help finding a station?", so it is read before the tap: pasting is the way,
+    /// browsing is a choice, and the directory is someone else's.
+    private var directoryNote: some View { aside(Self.aboutDirectory) }
+
+    /// The last thing on the sheet, in every state: the streams are not ours, and the person
+    /// answers for the links they add.
+    private var responsibilityNote: some View { aside(Self.responsibility) }
+
     // MARK: - Parts
 
     private func label(_ text: String) -> some View {
@@ -345,6 +354,15 @@ struct AddStationSheet: View {
             .tracking(1.4)
             .foregroundStyle(Face.muted)
             .accessibilityHidden(true)
+    }
+
+    /// A note in the muted ink. Every note on the sheet is this one size: the sheet's type runs
+    /// title, station, body (fields and buttons), notes, and the capital labels, and nothing else.
+    private func aside(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(Face.muted)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// A message under a field: why something did not work.

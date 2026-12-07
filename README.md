@@ -14,7 +14,7 @@ KW-101 is published as a reference for building on the iPhone Duo's hinge with S
 
 ### The streams
 
-The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and KW-101 is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and, if the person opens it, to Radio Browser's list of stations by state (see "Finding a station" below). There is no server of ours, no account, no key, and nothing about the person is sent anywhere. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
+The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and KW-101 is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and, if the person opens it, to Radio Browser's "Stations near me" page (see "Finding a station" below). There is no server of ours, no account, no key, and the app sends nothing about the person anywhere. That page can ask for a location, at the person's tap; the section below says what happens then. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
 
 ### Licence
 
@@ -91,13 +91,15 @@ The sheet says plainly what went wrong, in these words:
 | The FCC's list didn't answer. Try again. | The look-up failed |
 | Your radio is full. Remove a station first. | There are 20 stations already |
 
+At the foot of the sheet, in every state, are two notes in the muted ink, at the size of every other note on the sheet, one each side of "Need help finding a station?". The first, above the question so that it is read before the tap, is about the directory the question opens: "You can always paste a link yourself. If you would rather browse, Radio Browser is a community-run directory of stations. It is separate from KW-101, which does not run it or choose what it lists. If you let it use your location, that goes to Radio Browser, not to KW-101." The second, below the question and last on the sheet, says whose the streams are: "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them." They are notices, not terms of use; those are still to be decided (`docs/release-checklist.md`).
+
 There is at most one station per call sign (or name, in any case) and one per frequency. Adding a station whose frequency is already taken asks "<call sign> is at <frequency>. Replace it?"; Replace swaps it in. An internet station never asks: it has no frequency of its own, so when an FCC station comes to its spot it moves to another free one.
 
 ### Internet stations
 
 A station the FCC does not list goes on the dial under the name typed for it (at most 30 characters). Its call sign is that name in capitals, which is what its preset and its dot on the tall dial show; the face shows the name as typed, with "Internet radio" where an FM station's town goes, and so does the lock screen ("97.9 MHz · Internet radio"). Its spot is the FM channel (an odd tenth, 88.1 to 107.9) farthest from every other station and from the ends of the band, so it lands in the middle of the widest gap: 97.9 on an empty dial. The rules are in `Packages/RadioCore/Sources/RadioCore/InternetStation.swift` and `StationList.freeFrequency`. The spot cannot be chosen by hand yet.
 
-Under the form, "Need help finding a station?" ("Stations by state, at radio-browser.info") opens Radio Browser's list of stations by state (see "Finding a station" below) in an in-app browser. The address is fixed, in `App/DirectoryLink.swift`, and nothing about the person goes with it.
+Under the form, "Need help finding a station?" ("Stations near you, at radio-browser.info") opens Radio Browser's "Stations near me" page (see "Finding a station" below) in an in-app browser. The address is fixed, in `App/DirectoryLink.swift`, and the app sends nothing about the person with it.
 
 ### The preset row
 
@@ -240,12 +242,16 @@ Where to look for a stream, for people who cannot find one, is next.
 
 ## Finding a station
 
-"Need help finding a station?" on the Add sheet opens `https://www.radio-browser.info/states` in an in-app browser: Radio Browser's stations, listed by state. Each station there shows its website and its stream links, so a person can copy a link and paste it into the Add sheet. Radio Browser is a community-run directory, not ours; the app only opens the page, and nothing about the person goes with it (the address is fixed, in `App/DirectoryLink.swift`). The page lists stations that Radio Browser's users have entered, not every licensed station, and a link copied from it still goes through the same check as any other.
+"Need help finding a station?" on the Add sheet opens `https://www.radio-browser.info/near` in an in-app browser: Radio Browser's "Stations near me" page. The page has a "Use my location" button and a radius (25, 50, 100 or 250 km), and lists the stations within it. A tap on a station's name opens its page, which has its homepage, its stream link and a "Copy stream url" button, so a person can copy a link and paste it into the Add sheet. Radio Browser is a community-run directory, not ours, and the note above the question says so, and that pasting a link yourself is always the other way. The app only opens the page, and sends nothing about the person with it (the address is fixed, with no query, in `App/DirectoryLink.swift`).
+
+The location is between the person, Safari and Radio Browser. Nothing is asked until the person taps "Use my location". Then the in-app browser, which is Safari and not this app, asks whether the website may use the location (its prompt names "radio-browser.info" and says "precise location"). If they allow it, the page sends Radio Browser a position that it says is rounded to about 1 km and not saved. The app never sees the position, has no location permission of its own, and does not ask for one. A person who refuses is offered Radio Browser's map instead.
+
+The page lists stations that Radio Browser's users have entered with a known location, not every licensed station, and a link copied from it still goes through the same check as any other.
 
 ## Tests
 
 ```
-swift test --package-path Packages/RadioCore          # 237 tests
+swift test --package-path Packages/RadioCore          # 243 tests
 ```
 
 On 2026-12-05, on the add-a-station branch, the Swift suite passed 227 of 227. With the four muting tests in `MixTests` the suite was 231; the mute step's tests (where the step is, the radio muting only in it, the feel going in and coming out) bring it to 237. There is no Python suite any more: its tests were all for the directory site's builder, which is gone (see the note of that date below), and `build_stations.py` went before it. `tools/build_badge.py`, which draws the badge, has no tests. The Swift tests cover the rules apart from the views: what a pasted link is (stream, playlist, HLS sent as a playlist, web page, insecure, unplayable), what the FCC's answer means, the station list (the limit of 20, one per call sign and frequency, the order), internet stations (the free spot, moving aside for an FCC station, "Internet radio" on the face and lock screen), the tap on the folded face's name (the next station, round the ends, nowhere with one station or none), muting (the station, the static and the whistle all silent, the mute step on the volume wheel and its feel), and the tuning, locking, feel and now-playing rules, which now run on stations the test supplies. The views, the link check's network calls and the Add sheet's flow are not unit tested; they were checked on the simulator (see below). Earlier counts, for the earlier builds, are in the dated sections below.
@@ -498,12 +504,37 @@ Now:
 Checked on an iPhone 17 Pro simulator (iOS 27.2), muted: with "RADIOMAST TEST" and "KEXP" the row fits, both names whole; with five stations (three of them long, added for the check) it scrolls with KEXP under the knob in the middle and the neighbours fading at both ends, upright and on its side; scrolled to the end, the fade moves to the start and "BBC RADIO 6 MUSIC" shows whole. On the iPhone Duo simulator, half open, the same five scroll with every name whole (an earlier try that squeezed them in cut three names short, so the floor was raised). Not yet seen on a real phone.
 
 
+## Finding a station: near me (2026-12-06)
+
+The owner asked for "Need help finding a station?" to open Radio Browser's "Stations near me" page (`https://www.radio-browser.info/near`) instead of its stations by state: it is simpler, and it works the way the old HERE feature did. The line under the question now reads "Stations near you, at radio-browser.info". What that page does with a location is in "Finding a station" above; `docs/app-review-notes.md` and the privacy policy line in `docs/release-checklist.md` say the same.
+
+Seen on the iPhone Duo simulator (iOS 27.1), with the simulator's location set to a point in Seattle. The Add sheet showed the new line. The in-app browser opened "Stations near me" with its "Use my location" button, a radius of 100 km, and the page's own note that the location is asked for only at the button, rounded to about 1 km and not saved. A tap on the button brought Safari's prompt, "radio-browser.info" Would Like to Use Your Location, with Don't Allow and Allow; no prompt named KW-101. After Allow the page listed "28 stations within 100 km", and a tap on KUOW opened its page with Homepage, "Copy stream url" and the stream link. The Swift suite passed 243 of 243.
+
+Not tried: Don't Allow, copying a link from there and adding it, and any of it on the phone. Screenshots 82 to 84 in `docs/check/` show an older Add sheet and were not retaken.
+
+
+## Whose streams, and whose directory: two notes on the Add sheet (2026-12-06)
+
+The owner asked, to be cautious, for the Add sheet to say that the person is solely responsible for what they add, so that it is clear the streams are not ours. Then, because the sheet sends people to Radio Browser, for it to say what Radio Browser is, and that browsing it is a choice: a person can always paste a link themselves. The foot of the sheet now has two notes. The first is above "Need help finding a station?" and the second below it; the first was under the question to begin with, and the owner asked for it to come before, so that a person reads what Radio Browser is before they tap.
+
+- "You can always paste a link yourself. If you would rather browse, Radio Browser is a community-run directory of stations. It is separate from KW-101, which does not run it or choose what it lists. If you let it use your location, that goes to Radio Browser, not to KW-101."
+- "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them."
+
+They are plain text, there in every state of the sheet, in the muted ink (5.0:1 against the face). "Community-run" is how Radio Browser describes itself ("a community driven effort (like wikipedia)"). `docs/app-review-notes.md` quotes both.
+
+They were smaller to begin with (the footnote style, 13 points at the default text size), and the owner found the sizes on the sheet odd, before and after a station is found. They were the only running text at that size: the note under the field, the note about an internet station, the status line and the line under the question were all at 15. Every note on the sheet now goes through one helper, `aside(_:)` in `App/Views/AddStationSheet.swift`, in the subheadline style. The sheet's type, at the default text size, runs: the title at 22, the station line in "On the dial" at 20, the field and the buttons at 17, every note and status line at 15, and the capital labels at 13. The station line was left at 20 on purpose: it is the answer the sheet exists to give. All of these are text styles, so they follow the person's text size.
+
+Seen on the simulator at the new size, in that order: the note about Radio Browser, the question, the note about the streams. On the iPhone Duo (iOS 27.1) they take four lines and two; on an iPhone 17 Pro (iOS 27.2), upright, six and three. With KEXP's link checked ("Plays · AAC, 162 kbps", "KEXP · 90.3 MHz · Seattle") the card, the Add button, both notes and the question all fit without scrolling, on both. On the Duo, with the keyboard up and nothing typed, the last note is out of sight until the sheet is scrolled. Add was not pressed. The Swift suite passed 243 of 243.
+
+They are notices, not terms of use: nobody has to agree to them, and no lawyer has read the wording. The terms are still an open item in `docs/release-checklist.md`. Not seen: the largest text sizes, VoiceOver, and the phone.
+
+
 ## What has not been verified
 
 - The on-phone check of this build. Nothing here was run on a real iPhone Duo; the Add flow, the empty radio, the preset row and the standby faces were seen on the simulator only.
 - VoiceOver. The simulator tool cannot drive it, so what it reads on the Add sheet, the preset row, the empty faces and the new messages has not been checked, by ear or with the Accessibility Inspector. The labels are in the code and were not heard.
 - Links other than KEXP's and KNKX's: playlists (`.pls`, `.m3u`), HLS streams, redirects, slow servers and streams that drop. They are covered by unit tests of the rules and not by a run against a live station.
-- Radio Browser's pages as a way to find a link: the states page opened in the in-app browser, but copying a stream link from a station there and adding it has not been tried end to end.
+- Radio Browser's pages as a way to find a link: copying a stream link from a station there and adding it has not been tried end to end. What was seen of the "Stations near me" page is in its dated section above.
 - App Review. The text in `docs/app-review-notes.md` has not been submitted.
 - How the wheels feel under a thumb. Every roll in the pocket radio pass was scripted on the simulator. Nobody has rolled them by hand.
 - The wheels on the standby face by hand. On the outer screen they end about 104 pt in from the right edge in 678x466 and 29 pt in 466x678 (where they stay 104 pt from the top and bottom); in book about 43 pt. Whether a thumb finds them easily in a tent, and whether a hand holding the phone in book rolls them by mistake, is not known.
