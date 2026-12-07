@@ -1,0 +1,84 @@
+# Hinge Radio: release checklist
+
+A living list. Tick a line when it is done; add the date or a link where it helps. TestFlight comes first; the App Store release list after it is the one to keep adding to.
+
+Started 2026-12-06, from the review in `docs/2026-12-06-testflight-performance-review.md`.
+
+## 1. Before the first TestFlight upload
+
+These block the upload itself.
+
+- [ ] Apple Developer Program membership is active, and the team ID is known.
+- [ ] A real bundle ID replaces `com.example.HingeRadio` (`bundleIdPrefix` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`). It cannot be changed after the first upload. The `simctl launch` lines in the README use it too.
+- [ ] Signing is set in `project.yml`: `DEVELOPMENT_TEAM`, automatic signing.
+- [ ] The app record exists in App Store Connect (name, primary language, bundle ID, SKU). Check that the name "Hinge Radio" is free on the store.
+- [ ] Version and build numbers come from build settings (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), and the build number goes up on every upload. Today `Info.plist` has a fixed `1.0` and `1`.
+- [ ] `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist` (the app uses only the system's HTTPS). Without it, every build waits on "Missing Compliance" until answered by hand.
+- [ ] `CFBundleDisplayName` is "Hinge Radio". Today the home screen would show "HingeRadio".
+- [ ] The launch screen has the face's colour (`UILaunchScreen` with a `UIColorName`), so launch does not flash white before the cream face. Optional.
+- [ ] Archive the Release build for a device, validate it, and upload it (Xcode Organizer).
+- [ ] TestFlight test information is filled in: what to test, a feedback email, and the notes in `docs/app-review-notes.md` (testers need the KEXP link too, since the app ships with no stations).
+- [ ] Internal testers first (no review). External testers need Beta App Review for the first build: contact details, review notes, and a privacy policy URL ready.
+
+## 2. To check on a real phone during TestFlight
+
+None of these can be seen on the simulator. The README's "not yet seen on a phone" list has more detail.
+
+- [ ] Background audio: the radio plays on with the phone locked and with another app in front.
+- [ ] The lock screen card, its artwork, and play, pause, next and previous.
+- [ ] Interruptions: a call, an alarm and Siri pause the radio and give it back.
+- [ ] Headphones unplugged, and Bluetooth headphones switched off, switch the radio off.
+- [ ] Switching on with Bluetooth headphones connected: how long the screen freezes (review finding 3).
+- [ ] Battery over an hour of listening, locked and unlocked (Settings, Battery; Xcode Organizer's Energy pane once builds have run a few days).
+- [ ] The screen staying awake while the radio is on: decide whether that is wanted (review finding 2).
+- [ ] 120 frames a second on the wheels and the glides; haptics and the tick and click sounds.
+- [ ] Wi-Fi to mobile data and back, Low Data Mode, and no network at all.
+- [ ] An iPhone with no hinge, and an iPad running the iPhone app: App Review may use either.
+- [ ] VoiceOver, Reduce Motion, Switch Control, and the largest text sizes on the two sheets.
+- [ ] After a week of TestFlight use: launch time, hang rate, energy and crashes in Xcode Organizer.
+
+## 3. For the App Store release
+
+### Pages on the web
+
+- [ ] A website with a support page. The Support URL is required; a Marketing URL is optional.
+- [ ] A privacy policy page, at a public URL (required for every app). What it has to say: no account, no analytics, no tracking, no data collected by us. The app's only network calls are to the stream link the person pasted (that station's server sees their IP address, as any player's would), to the FCC's public list with one call sign, and to Radio Browser's page if they open it. The station list and the dial position stay on the phone, and go into the phone's own backup.
+- [ ] Terms of use. Apple's standard licence applies unless a custom one is given. Decide whether to write a short one: the person is responsible for the streams they add; station names belong to their broadcasters; Hinge Radio is not affiliated with them.
+- [ ] The station directory site, if it ships with the release (`docs/superpowers/plans/2026-12-05-station-directory-site.md`).
+- [ ] The privacy policy and the terms can be reached from inside the app (the About card).
+
+### App Store Connect: privacy and legal
+
+- [ ] App Privacy answers: "Data Not Collected", matching `App/PrivacyInfo.xcprivacy` (no tracking, no collected data types).
+- [ ] The privacy manifest still lists every required-reason API the code uses (today: user defaults, system uptime). Check again before each release.
+- [ ] Content rights: the app plays third-party streams the person adds. Answer the content-rights question truthfully, and keep the reasoning in the review notes (the app ships with no stations and no stream links; guideline 5.2).
+- [ ] Export compliance: exempt (HTTPS only).
+- [ ] Age rating questionnaire. The app plays whatever stream the person adds and opens a web directory in an in-app browser, so expect a rating above the lowest.
+- [ ] The name. "Hinge" is also a well-known dating app's trademark: check for a conflict before the name is fixed on the store.
+- [ ] Apple's trademark rules for saying "iPhone Duo" in the name, subtitle and screenshots.
+- [ ] Credits and licences: Yellowtail (Apache 2.0, the licence text ships in the app), the FCC's public list, Radio Browser.
+- [ ] EU distribution: trader status declared, if the app is offered there.
+
+### App Store Connect: the listing
+
+- [ ] Name, subtitle, description, keywords, promotional text, copyright line.
+- [ ] The description says plainly that this is internet radio with an FM-style dial, not an FM tuner, and that the person adds their own stations.
+- [ ] Category (Music, probably) and a second one if wanted.
+- [ ] Screenshots in every size App Store Connect asks for, the iPhone Duo's included; `docs/check/` has raw captures to start from. An app preview video is optional, and a good way to show the poses.
+- [ ] Price and the countries it is offered in. The FCC lookup covers US stations only; internet stations work anywhere.
+- [ ] Apple-silicon Macs and Apple Vision Pro: decide whether the app is offered there. The build allows both (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD` and `SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD` are `YES`), and App Store Connect offers an iPhone app on both unless that is turned off under Pricing and Availability. Neither has a hinge, and the app was never run on either.
+- [ ] Accessibility labels on the product page: claim only what was checked on a phone.
+- [ ] App Review information: contact details, and `docs/app-review-notes.md` brought up to date (it carries the sample KEXP link). No sign-in is needed.
+
+### The build
+
+- [ ] Every open finding in the TestFlight review is fixed or decided against.
+- [ ] Section 2 is ticked off on a real iPhone Duo.
+- [ ] The 237 RadioCore tests pass, and the Release build has no warnings.
+- [ ] The README's screenshots and the About card match what ships.
+
+### After release
+
+- [ ] A phased release, or all at once: decide.
+- [ ] Someone reads the support email.
+- [ ] Crashes, hangs, energy and launch time watched in Xcode Organizer for the first weeks.
