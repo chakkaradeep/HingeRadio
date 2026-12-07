@@ -671,7 +671,7 @@ struct AddStationSheet: View {
             let found = await Self.untouched { await fullDial.restore() }
             if Task.isCancelled { return }
             storeBusy = false
-            if !found {
+            if found != .found {
                 restoreNotFound = true
                 AccessibilityNotification.Announcement(Self.noPurchase).post()
             }

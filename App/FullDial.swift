@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import os
+import RadioCore
 import StoreKit
 
 /// Whether the full dial is owned, and the one product that buys it. The only code that talks to the store.
@@ -11,12 +12,21 @@ import StoreKit
 
     enum Shop: Equatable { case asking, ready, noAnswer }
     enum BuyOutcome: Equatable { case bought, cancelled, waiting, failed }
+    /// `.cancelled` when the person turned the Apple Account prompt away: nothing to say.
+    enum RestoreOutcome: Equatable { case found, notFound, noAnswer, cancelled }
+
+    /// Words both the Add sheet and the About card say, written once.
+    static let noPurchase = "No purchase found for this Apple Account."
+    static let storeNoAnswer = "The App Store did not answer."
+    static let bought = "The full dial is yours. Room for \(StationList.limit) stations."
 
     private(set) var owned: Bool
     /// `.asking` until the product has been asked for.
     private(set) var shop: Shop = .asking
     private(set) var buying = false
-    /// Ask to Buy: a purchase is waiting for approval. Clears when the full dial arrives.
+    /// Ask to Buy: a purchase is waiting for approval. Clears when the full dial arrives. No view
+    /// reads it: the Add sheet shows waiting from `buy()`'s outcome, as StoreKit sends nothing
+    /// when Ask to Buy is declined.
     private(set) var waiting = false
 
     /// The store's own price text; nil unless `shop == .ready`.
@@ -41,6 +51,8 @@ import StoreKit
     @ObservationIgnored private var started = false
     /// Listens to `Transaction.updates`. Holds the dial weakly and is cancelled with it.
     @ObservationIgnored private var listener: Task<Void, Never>?
+    /// The restore in flight, so a second one waits for its answer.
+    @ObservationIgnored private var restoring: Task<RestoreOutcome, Never>?
     @ObservationIgnored private let log = Logger(subsystem: "KW101", category: "store")
 
     #if DEBUG
@@ -94,13 +106,14 @@ import StoreKit
         }
     }
 
-    /// Asks the store for the product again ("Try again").
+    /// Asks the store for the product again ("Try again"). A product already held is kept when
+    /// the store does not answer.
     func askShop() async {
         #if DEBUG
         if pin != nil { return }
         #endif
         if shop != .ready { shop = .asking }
-        product = try? await Product.products(for: [Self.productID]).first
+        if let asked = try? await Product.products(for: [Self.productID]).first { product = asked }
         shop = product == nil ? .noAnswer : .ready
         if product == nil { log.notice("STORE no answer") }
     }
@@ -139,21 +152,48 @@ import StoreKit
         }
     }
 
-    /// Syncs with the App Store, then says whether the full dial is owned.
-    func restore() async -> Bool {
+    /// Syncs with the App Store, then says whether the full dial is owned. No answer or a cancel
+    /// says so, unless the phone already holds the purchase. One at a time: a second call while
+    /// one is in flight gets the first one's answer, and the App Store is asked once.
+    func restore() async -> RestoreOutcome {
         #if DEBUG
-        if pin != nil { return owned }
+        if pin != nil { return owned ? .found : .notFound }
         #endif
-        try? await AppStore.sync()
-        await readEntitlements()
-        return owned
+        if let restoring { return await restoring.value }
+        let work = Task { await syncAndRead() }
+        restoring = work
+        let outcome = await work.value
+        restoring = nil
+        return outcome
     }
 
-    /// Finishes the transaction, then reads afresh what is owned: a refund or a revoked family
-    /// share shows only there.
+    /// The App Store's sync, then a fresh read. Owned is `.found` whatever the sync said.
+    private func syncAndRead() async -> RestoreOutcome {
+        var notOwned: RestoreOutcome = .notFound
+        do {
+            try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            notOwned = .cancelled
+        } catch {
+            log.notice("STORE no answer")
+            notOwned = .noAnswer
+        }
+        await readEntitlements()
+        return owned ? .found : notOwned
+    }
+
+    /// Finishes the transaction. A verified, unrevoked one for the full dial counts at once, with
+    /// no read after it that a slow store could turn back. Anything else is followed by a fresh
+    /// read of what is owned: a refund or a revoked family share shows only there.
     private func handle(_ verification: VerificationResult<Transaction>) async {
         switch verification {
-        case .verified(let transaction), .unverified(let transaction, _):
+        case .verified(let transaction):
+            await transaction.finish()
+            if transaction.productID == Self.productID, transaction.revocationDate == nil {
+                setOwned(true)
+                return
+            }
+        case .unverified(let transaction, _):
             await transaction.finish()
         }
         await readEntitlements()

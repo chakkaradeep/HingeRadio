@@ -114,7 +114,7 @@ struct AboutCard: View {
             let found = await Task { @MainActor in await fullDial.restore() }.value
             if Task.isCancelled { return }
             restoring = false
-            if !found {
+            if found != .found {
                 notFound = true
                 AccessibilityNotification.Announcement(Self.noPurchase).post()
             }
