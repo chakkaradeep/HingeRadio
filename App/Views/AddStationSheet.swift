@@ -680,11 +680,14 @@ struct AddStationSheet: View {
 
     /// "Try again" after the App Store did not answer. Still no answer: said aloud, as the
     /// message does not change. Only here, so the sheet never brings it up by itself.
+    /// One store call at a time, as with buy and restore.
     private func askAgain() {
-        storeWork?.cancel()
+        guard !storeBusy else { return }
+        storeBusy = true
         storeWork = Task {
             await Self.untouched { await fullDial.askShop() }
             if Task.isCancelled { return }
+            storeBusy = false
             if fullDial.shop == .noAnswer {
                 AccessibilityNotification.Announcement(Self.storeNoAnswer).post()
             }
