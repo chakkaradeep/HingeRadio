@@ -111,7 +111,7 @@ A name that contains the station's own frequency shows without it, because the f
 
 The badge and the app icon are drawn by `tools/build_badge.py`, with no font. The badge is KW-101 printed in plain round-ended strokes, with a row of Morse under it that spells RADIO and an orange needle at the end. The icon is the same Morse row and needle on an ink ground, with a cream KW.
 
-A long press on the badge opens a sheet, "About the dial", with a Done button. It says where the stations and frequencies come from (the FCC's public list of licensed stations, which gives their frequency and town), where the streams come from (the person adds them, from each station's own website, and KW-101 plays them from the station and keeps no copy), and that the station names belong to their broadcasters and the app is not affiliated with them. It is set in the face's colours and its text follows the text-size setting. It sits on the lower half, clear of the fold, and goes away by itself when the phone leaves flex. To VoiceOver the badge still reads "KW-101 radio", with an "About the dial" action.
+A long press on the badge opens a sheet, "About the dial", with a Done button. It says where the stations and frequencies come from (the FCC's public list of licensed stations, which gives their frequency and town), where the streams come from (the person adds them, from each station's own website, and KW-101 plays them from the station and keeps no copy), and that the station names belong to their broadcasters and the app is not affiliated with them. It is set in the face's colours and its text follows the text-size setting. It sits on the lower half, clear of the fold, and goes away by itself when the phone leaves flex. To VoiceOver the badge reads "KW-101 radio", with an "About the dial" action.
 
 The top half is the dial: the badge, the word RADIO printed beside it, the needle, a row of dots for the stations (dots only on the half-open dial; the fully open tall dial keeps its names and tape), then the station window, in two rows: the station name with its frequency beside it, then the line under the name with three small lamps beside it, each with its name printed beside it:
 
@@ -471,7 +471,7 @@ The app's first name clashed with the trademark of a well-known app, so it has a
 - The word RADIO is printed on the face beside the badge, where the old name used to be.
 - The project and the bundle id: `KW101.xcodeproj`, the scheme `KW101`, `com.example.KW101`. The saved keys, the log subsystem and the launch argument carry the new name too.
 
-A new bundle id starts with an empty app, so a simulator's old stations and dial position are not carried over. Add them again. The old saved keys are not read or removed.
+A new bundle id starts with an empty app, so the old build stays beside the new one on a simulator or a phone that has it, and its stations and dial position are not carried over. Add them again. The old saved keys are not read or removed.
 
 The reasons and the exact names are in `docs/superpowers/specs/2026-12-06-kw-101-rename-design.md`.
 

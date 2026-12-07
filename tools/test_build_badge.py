@@ -1,4 +1,5 @@
 """Tests for tools/build_badge.py: the Morse timing and the shape of the two SVGs it writes."""
+import re
 import unittest
 
 import build_badge
@@ -21,6 +22,20 @@ class BuildBadgeTests(unittest.TestCase):
         self.assertNotIn("<text", svg)                    # strokes, no font
         self.assertNotIn("Yellowtail", svg)
         self.assertIn('data-baseline="44"', svg)          # the letters stand on 44
+
+    def test_letters_stand_on_the_baseline(self):
+        svg = build_badge.badge_svg()
+        path = re.search(r'<path d="([^"]+)"[^>]*stroke-width="([\d.]+)"', svg)
+        d, stroke = path.group(1), float(path.group(2))
+        ys = []
+        for seg in re.findall(r"[ML][^MLAVZ]*", d):       # the M and L points are x y pairs
+            ys.append(float(seg[1:].split()[1]))
+        for seg in re.findall(r"V\s*([\d.]+)", d):       # the 0's straight sides
+            ys.append(float(seg))
+        # the 0's lower arc ends on its V line's y plus its radius
+        radii = [float(r) for r in re.findall(r"A([\d.]+) ", d)]
+        ink_bottom = max(ys + [v + radii[0] for v in ys[-1:]]) + stroke / 2
+        self.assertAlmostEqual(ink_bottom, 44, delta=0.01)
 
     def test_icon(self):
         svg = build_badge.icon_svg()

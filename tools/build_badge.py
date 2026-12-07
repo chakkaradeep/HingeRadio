@@ -1,10 +1,11 @@
 """Builds the badge and icon artwork (Badge.svg, AppIcon.svg): usage build_badge.py OUT_DIR.
 
 Everything is drawn here in plain strokes, with no font. The badge prints KW-101 like a model
-plate (capitals 27 tall on the baseline y 44, stroke 4.4, round ends and joins). Under it runs a
-row of Morse code spelling RADIO, one rounded mark per dot or dash, and an orange needle stands
-at the end of the row. The icon is KW in cream on a square ink ground, the same Morse row under
-it and a taller needle to the right.
+plate (capitals 27 tall between stroke centrelines, stroke 4.4, round ends and joins). The ink of
+the letters stands on the baseline y 44, so their centrelines stand half a stroke higher. Under
+it runs a row of Morse code spelling RADIO, one rounded mark per dot or dash, and an orange
+needle stands at the end of the row. The icon is KW in cream on a square ink ground, the same
+Morse row under it and a taller needle to the right.
 
 Badge.svg goes to App/Assets.xcassets/Badge.imageset. AppIcon.svg is rendered to the 1024 by 1024
 opaque AppIcon.png in App/Assets.xcassets/AppIcon.appiconset (headless Chrome's --screenshot did
@@ -76,10 +77,11 @@ def morse_row(x0, x1, y, text, color):
 
 def badge_svg():
     left = 6
-    letters, right = printed("KW-101", left, INK)
+    lift = STROKE / 2                           # the centrelines stand this far above the baseline
+    letters, right = printed("KW-101", left, INK, base=BASELINE - lift)
     needle_x = right + 8
-    row = morse_row(left - STROKE / 2, needle_x - 5, 55, "RADIO", INK)
-    needle = (f'<path d="M{needle_x:.2f} 40V62" stroke="{NEEDLE}" stroke-width="3.6" '
+    row = morse_row(left - STROKE / 2, needle_x - 5, 55 - lift, "RADIO", INK)
+    needle = (f'<path d="M{needle_x:.2f} {40 - lift:.2f}V{62 - lift:.2f}" stroke="{NEEDLE}" stroke-width="3.6" '
               f'stroke-linecap="round"/>')
     width = needle_x + 4
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.2f}" height="64" '

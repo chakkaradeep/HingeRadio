@@ -41,7 +41,9 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 
 ### Pages on the web
 
-- [ ] A website with a support page. The Support URL is required; a Marketing URL is optional. `kw101.app` was unregistered on 2026-12-06.
+- [ ] Register the web address `kw101.app` (it was unregistered on 2026-12-06).
+- [ ] A website with a support page. The Support URL is required; a Marketing URL is optional.
+- [ ] Decide whether to rename the repository and its remote, which still carry the app's first name, before the store listing goes public.
 - [ ] A privacy policy page, at a public URL (required for every app). What it has to say: no account, no analytics, no tracking, no data collected by us. The app's only network calls are to the stream link the person pasted (that station's server sees their IP address, as any player's would), to the FCC's public list with one call sign, and to Radio Browser's page if they open it. The station list and the dial position stay on the phone, and go into the phone's own backup.
 - [ ] Terms of use. Apple's standard licence applies unless a custom one is given. Decide whether to write a short one: the person is responsible for the streams they add; station names belong to their broadcasters; KW-101 is not affiliated with them.
 - [ ] The station directory site, if it ships with the release (`docs/superpowers/plans/2026-12-05-station-directory-site.md`).
