@@ -1,0 +1,24 @@
+{
+  "identifier" : "KW101FD1",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : true,
+      "internalID" : "KW101FD2",
+      "localizations" : [
+        {
+          "description" : "Room for 20 stations on your radio.",
+          "displayName" : "The Full Dial",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "kw101.fulldial",
+      "referenceName" : "The full dial",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {},
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

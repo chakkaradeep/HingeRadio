@@ -13,6 +13,10 @@ targets:
     sources: [App]
     dependencies:
       - package: RadioCore
+    scheme:
+      testTargets:
+        - KW101Tests
+      storeKitConfiguration: StoreKit/KW101.storekit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.KW101
@@ -34,3 +38,18 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+  # The app's own tests. The store file is theirs alone: it lives outside App/, so it never ships.
+  KW101Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - AppTests
+      - path: StoreKit/KW101.storekit
+        buildPhase: resources
+    dependencies:
+      - target: KW101
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.KW101Tests
+        SWIFT_VERSION: "6"
+        GENERATE_INFOPLIST_FILE: YES

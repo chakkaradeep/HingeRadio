@@ -1,0 +1,144 @@
+import Foundation
+import StoreKit
+import StoreKitTest
+import Testing
+@testable import KW101
+
+/// `FullDial` against the local store file (`StoreKit/KW101.storekit`): no App Store account,
+/// no network. One store is shared by every test, so they run one at a time and each starts from
+/// a fresh session and fresh defaults.
+@MainActor @Suite(.serialized)
+struct FullDialTests {
+    @Test func theStoreOffersTheFullDial() async throws {
+        let session = try freshSession()
+        let dial = FullDial(defaults: freshDefaults())
+        await dial.askShop()
+        #expect(dial.shop == .ready)
+        #expect(dial.price == "$2.99")
+        #expect(dial.familyShared)
+        _ = session
+    }
+
+    @Test func noProductIsNoAnswer() async throws {
+        let session = try freshSession()
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
+        let dial = FullDial(defaults: freshDefaults())
+        await dial.askShop()
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        #expect(dial.shop == .noAnswer)
+        #expect(dial.price == nil)
+    }
+
+    @Test func buyingUnlocksAndIsRemembered() async throws {
+        let session = try freshSession()
+        let defaults = freshDefaults()
+        let dial = FullDial(defaults: defaults)
+        await dial.askShop()
+        #expect(await dial.buy() == .bought)
+        #expect(dial.owned)
+        #expect(defaults.bool(forKey: FullDial.ownedKey))
+        _ = session
+    }
+
+    @Test func aFailedPurchaseChangesNothing() async throws {
+        let session = try freshSession()
+        let defaults = freshDefaults()
+        let dial = FullDial(defaults: defaults)
+        await dial.askShop()
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .purchase)
+        let outcome = await dial.buy()
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        #expect(outcome == .failed)
+        #expect(!dial.owned)
+        #expect(!dial.buying)
+        #expect(!defaults.bool(forKey: FullDial.ownedKey))
+    }
+
+    @Test func ownedAtLaunch() async throws {
+        let session = try freshSession()
+        try await session.buyProduct(identifier: FullDial.productID)
+        let dial = FullDial(defaults: freshDefaults())
+        dial.start()
+        #expect(await until { dial.owned })
+    }
+
+    @Test func aRefundTakesItBack() async throws {
+        let session = try freshSession()
+        let defaults = freshDefaults()
+        let dial = FullDial(defaults: defaults)
+        dial.start()
+        #expect(await dial.buy() == .bought)
+        let transactions = session.allTransactions()
+        try #require(transactions.count == 1)
+        try session.refundTransaction(identifier: transactions[0].identifier)
+        #expect(await until { !dial.owned })
+        #expect(!defaults.bool(forKey: FullDial.ownedKey))
+    }
+
+    @Test func askToBuyApprovedLaterUnlocks() async throws {
+        let session = try freshSession()
+        session.askToBuyEnabled = true
+        defer { session.askToBuyEnabled = false }
+        let dial = FullDial(defaults: freshDefaults())
+        dial.start()
+        #expect(await dial.buy() == .waiting)
+        #expect(dial.waiting)
+        #expect(!dial.owned)
+        let pending = try #require(session.allTransactions().first { $0.pendingAskToBuyConfirmation })
+        try session.approveAskToBuyTransaction(identifier: pending.identifier)
+        #expect(await until { dial.owned })
+        #expect(!dial.waiting)
+    }
+
+    @Test func theRememberedAnswerShowsBeforeTheStoreAnswers() async throws {
+        let session = try freshSession()
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: FullDial.ownedKey)
+        let dial = FullDial(defaults: defaults)
+        #expect(dial.owned)
+        dial.start()
+        #expect(await until { !dial.owned })
+        _ = session
+    }
+
+    @Test func buyingTwiceAtOnceBuysOnce() async throws {
+        let session = try freshSession()
+        let dial = FullDial(defaults: freshDefaults())
+        await dial.askShop()
+        async let a = dial.buy()
+        async let b = dial.buy()
+        let outcomes = await [a, b]
+        #expect(outcomes.filter { $0 == .bought }.count == 1)
+        #expect(outcomes.filter { $0 == .cancelled }.count == 1)
+        #expect(session.allTransactions().count == 1)
+    }
+
+    @Test func restoreFindsNothingThenFinds() async throws {
+        let session = try freshSession()
+        let dial = FullDial(defaults: freshDefaults())
+        #expect(await dial.restore() == false)
+        try await session.buyProduct(identifier: FullDial.productID)
+        #expect(await dial.restore() == true)
+        #expect(dial.owned)
+    }
+}
+
+private func freshSession() throws -> SKTestSession {
+    let session = try SKTestSession(configurationFileNamed: "KW101")
+    session.resetToDefaultState(); session.clearTransactions(); session.disableDialogs = true
+    return session
+}
+
+private func freshDefaults() -> UserDefaults {
+    let name = "FullDialTests"; UserDefaults().removePersistentDomain(forName: name)
+    return UserDefaults(suiteName: name)!
+}
+
+/// Waits up to 5 s for `condition`, checking every 50 ms.
+@MainActor private func until(_ condition: () -> Bool) async -> Bool {
+    for _ in 0..<100 {
+        if condition() { return true }
+        try? await Task.sleep(for: .milliseconds(50))
+    }
+    return condition()
+}
