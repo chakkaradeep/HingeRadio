@@ -5,9 +5,12 @@ public enum AddOutcome: Equatable, Sendable {
 }
 
 /// The person's stations: at most `limit`, one per call sign (or internet station's name, in any
-/// case) and one per frequency.
+/// case) and one per frequency. `add` takes the limit that applies, `freeLimit` or `limit`; a list
+/// already past it keeps every station and only refuses more.
 public struct StationList: Codable, Equatable, Sendable {
     public static let limit = 20
+    /// What a radio without the full dial holds.
+    public static let freeLimit = 3
     /// Frequencies closer than this (MHz) count as the same frequency.
     private static let sameFrequency = 0.05
 
@@ -23,29 +26,66 @@ public struct StationList: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey { case presets }
 
-    /// Adds `station` at the end. A frequency held by an internet station is not taken: the
-    /// internet station has no frequency of its own, so it moves to a free spot. An internet
-    /// station that comes to a taken frequency goes to a free spot itself.
+    /// How many stations a radio holds: `limit` with the full dial, `freeLimit` without.
+    public static func room(fullDial: Bool) -> Int {
+        fullDial ? limit : freeLimit
+    }
+
+    /// Adds `station` at the end, unless the list already holds `limit`. A frequency held by an
+    /// internet station is not taken: the internet station has no frequency of its own, so it moves
+    /// to a free spot. An internet station that comes to a taken frequency goes to a free spot itself.
     @discardableResult
-    public mutating func add(_ station: Station) -> AddOutcome {
+    public mutating func add(_ station: Station, limit: Int = StationList.limit) -> AddOutcome {
         if presets.contains(where: { $0.callSign.caseInsensitiveCompare(station.callSign) == .orderedSame }) {
             return .alreadyThere
         }
-        if presets.count >= Self.limit { return .full }
-        if let taken = presets.first(where: { Self.sameFrequency(station.frequency, $0.frequency) }) {
+        let taken = presets.first(where: { Self.sameFrequency(station.frequency, $0.frequency) })
+        if let taken, !station.isInternet, !taken.isInternet { return .frequencyTaken(by: taken) }
+        if presets.count >= limit { return .full }
+        if let taken {
             if station.isInternet {
                 presets.append(station.moved(to: freeFrequency()))
                 return .added
             }
-            guard taken.isInternet, let index = presets.firstIndex(of: taken) else {
-                return .frequencyTaken(by: taken)
-            }
+            guard let index = presets.firstIndex(of: taken) else { return .frequencyTaken(by: taken) }
             presets.append(station)
             presets[index] = taken.moved(to: freeFrequency(ignoring: taken.callSign))
             return .added
         }
         presets.append(station)
         return .added
+    }
+
+    /// What `add` would return for `station` at `limit`, changing nothing.
+    public func outcome(ofAdding station: Station, limit: Int) -> AddOutcome {
+        var copy = self
+        return copy.add(station, limit: limit)
+    }
+
+    /// True when a radio without the full dial turns `station` away for room alone.
+    public func needsFullDial(toAdd station: Station, fullDial: Bool) -> Bool {
+        !fullDial
+            && outcome(ofAdding: station, limit: Self.freeLimit) == .full
+            && outcome(ofAdding: station, limit: Self.limit) == .added
+    }
+
+    /// True when the note about the full dial is due: no full dial, and the free limit reached.
+    public func saysFullDial(fullDial: Bool) -> Bool {
+        !fullDial && presets.count >= Self.freeLimit
+    }
+
+    /// The preset added most recently.
+    public var last: Station? { presets.last }
+
+    /// Drops the last preset and adds `station` in its place, so `station` is then the last. The
+    /// same rules as `add`: if `station` is refused, the list is left as it was.
+    @discardableResult
+    public mutating func replaceLast(with station: Station) -> AddOutcome {
+        var copy = self
+        if !copy.presets.isEmpty { copy.presets.removeLast() }
+        let outcome = copy.add(station, limit: Self.limit)
+        if outcome == .added { self = copy }
+        return outcome
     }
 
     /// A free spot on the dial for an internet station: the FM channel (an odd tenth from 88.1 to
@@ -97,7 +137,7 @@ public struct StationList: Codable, Equatable, Sendable {
             return StationList()
         }
         var list = StationList()
-        for station in raw.presets { list.add(station) }
+        for station in raw.presets { list.add(station, limit: Self.limit) }
         return list
     }
 
