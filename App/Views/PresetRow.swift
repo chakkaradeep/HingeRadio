@@ -6,10 +6,13 @@ import UIKit
 /// sheet, then a slot with a notch per station in the order they were added, each station's call
 /// sign (or internet station's name) printed under its notch. Each position is as wide as its
 /// label needs, so the slot is as long as its stations and grows to the right as they are
-/// added. The knob sits on the station the needle is locked on, and on none between
-/// stations. Tapping a position tunes to it; a long press offers to remove it. Past the room there
-/// is, the positions scroll sideways and the "＋" key stays put. With no stations the row is one
-/// wide key, "＋ Add a station".
+/// added. A row a little too wide for its room fits all the same: the wider positions give up
+/// some of their room and their labels shrink a little, never under 65% of their size
+/// (`presetSlots`). The knob sits on the station the needle is locked on, and on none between
+/// stations. Tapping a position tunes to it; a long press offers to remove it. Past the room
+/// there is, the positions scroll sideways under a slot that stays whole, fading out at an end
+/// where there are more, and the "＋" key stays put. With no stations the row is one wide key,
+/// "＋ Add a station".
 ///
 /// VoiceOver reads the positions as a "Station" picker, with a "Remove" action for each station,
 /// and the "＋" key as an "Add a station" button.
@@ -23,6 +26,13 @@ struct PresetRow: View {
     @State private var removing: Station?
     /// The position the scroll view keeps in sight.
     @State private var inSight: String?
+    /// Whether, scrolled, there are positions out of sight before and after the ones shown.
+    @State private var more = More()
+
+    private struct More: Equatable {
+        var before = false
+        var after = false
+    }
 
     /// The height of the slot the knob runs in.
     static func track(em: CGFloat) -> CGFloat { max(26, 0.7 * em) }
@@ -30,16 +40,30 @@ struct PresetRow: View {
     /// The whole row's height: the slot, and the call signs under it.
     static func height(em: CGFloat) -> CGFloat { max(44, 1.45 * track(em: em) + Face.printed(em: em) * 1.2) }
 
-    /// The width of one position: a touch target, and room for its label (a call sign, or an
+    /// The width one position wants: a touch target, and room for its label (a call sign, or an
     /// internet station's name) at the printed size with a little air either side, up to 9
     /// letters' room; past that the label shrinks. The slot grows by one of these per station, so
     /// a single station makes a short slot, not one stretched across the plate.
     private static func slot(em: CGFloat, label: String) -> CGFloat {
         let size = Face.printed(em: em)
-        let font = UIFont.systemFont(ofSize: size, weight: .bold)
-        let width = (label as NSString).size(withAttributes: [.font: font, .kern: 0.12 * size]).width
-        return max(44, 5 * size, min(ceil(width) + 1.2 * size, 9 * size))
+        return max(44, 5 * size, min(labelWidth(label, size: size) + 1.2 * size, 9 * size))
     }
+
+    /// The narrowest a position gets to make the row fit without scrolling: a touch target, five
+    /// letters' room, and its label at 65% of the printed size with a little air (a label
+    /// already shrinks to 60% where its slot is capped).
+    private static func slotFloor(em: CGFloat, label: String) -> CGFloat {
+        let size = Face.printed(em: em)
+        return max(44, 5 * size, labelWidth(label, size: 0.65 * size) + 0.6 * size)
+    }
+
+    private static func labelWidth(_ label: String, size: CGFloat) -> CGFloat {
+        let font = UIFont.systemFont(ofSize: size, weight: .bold)
+        return ceil((label as NSString).size(withAttributes: [.font: font, .kern: 0.12 * size]).width)
+    }
+
+    /// How far the positions fade out at an end of a scrolled row where there are more.
+    private static func fade(em: CGFloat) -> CGFloat { 2 * Face.printed(em: em) }
 
     var body: some View {
         Group {
@@ -83,8 +107,12 @@ struct PresetRow: View {
         let knob = knob
         return GeometryReader { proxy in
             let room = proxy.size.width
-            let slots = presets.map { Self.slot(em: em, label: $0.callSign) }
+            let slots = presetSlots(wants: presets.map { Double(Self.slot(em: em, label: $0.callSign)) },
+                                    floors: presets.map { Double(Self.slotFloor(em: em, label: $0.callSign)) },
+                                    room: Double(room))
+                .map { CGFloat($0) }
             let fits = slots.reduce(0, +) <= room + 0.5
+            let fade = Self.fade(em: em)
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {
                     ForEach(Array(presets.enumerated()), id: \.element.callSign) { index, station in
@@ -95,11 +123,9 @@ struct PresetRow: View {
                 }
                 .scrollTargetLayout()
                 .background(alignment: .top) {
-                    // The slot the knob runs in, the length of the positions.
-                    Capsule()
-                        .fill(Face.shade)
-                        .overlay(Capsule().strokeBorder(Face.ink.opacity(0.25), lineWidth: 1))
-                        .frame(height: track)
+                    // The slot the knob runs in, the length of the positions; scrolled, it is
+                    // drawn whole under the scroll view instead.
+                    if fits { slotView(track: track) }
                 }
                 .overlay(alignment: .topLeading) {
                     if let index = presets.firstIndex(where: { $0.callSign == knob }) {
@@ -112,6 +138,30 @@ struct PresetRow: View {
             }
             .scrollIndicators(.hidden)
             .scrollDisabled(fits)
+            .onScrollGeometryChange(for: More.self) { geometry in
+                let offset = geometry.contentOffset.x
+                return More(before: offset > 1,
+                            after: offset + geometry.containerSize.width < geometry.contentSize.width - 1)
+            } action: { _, now in
+                more = now
+            }
+            .mask {
+                // An end where there are more fades out, so a cut label reads as more that way.
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: fade)
+                        .opacity(!fits && more.before ? 1 : 0)
+                        .background(Color.black.opacity(!fits && more.before ? 0 : 1))
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: fade)
+                        .opacity(!fits && more.after ? 1 : 0)
+                        .background(Color.black.opacity(!fits && more.after ? 0 : 1))
+                }
+            }
+            .background(alignment: .top) {
+                if !fits { slotView(track: track) }
+            }
             .scrollPosition(id: $inSight, anchor: .center)
             .onAppear { inSight = knob }
         }
@@ -162,6 +212,14 @@ struct PresetRow: View {
         } onPressingChanged: { pressing in
             if pressing { model.wake() }
         }
+    }
+
+    /// The slot the knob runs in.
+    private func slotView(track: CGFloat) -> some View {
+        Capsule()
+            .fill(Face.shade)
+            .overlay(Capsule().strokeBorder(Face.ink.opacity(0.25), lineWidth: 1))
+            .frame(height: track)
     }
 
     private func knobView(track: CGFloat, width: CGFloat) -> some View {

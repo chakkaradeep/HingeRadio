@@ -487,6 +487,17 @@ The flat face on its side was laid out for the Duo's inner screen, 669 pt tall; 
 Checked on an iPhone 17 Pro simulator (iOS 27.2), muted: on its side, with no stations, the dial reads "No stations yet" and the "＋ Add a station" key shows under the speaker; with two stations the call signs sit over their dots and the preset row shows the "＋" and both stations; switched on, the needle, the name, the lamps and the frequency light up. With the Island on either side nothing sits under it, and the radio played on through the turns. Upright is as it was. On the iPhone Duo simulator the flat face on its side keeps its own layout. Not yet seen on a real iPhone.
 
 
+## The preset row with long names (2026-12-06)
+
+On the iPhone 17 Pro, the owner found the preset row under the speaker "bad with larger text". The faces draw at fixed sizes, so the system's text size does not change them (checked: the largest accessibility size looks the same); what went wrong was long names. Internet stations and some call signs ("RADIOMAST TEST", "BBC RADIO 6 MUSIC") are much wider than "KEXP", and the row is narrow on an iPhone. Two stations already scrolled, and a scrolled row was cut square at its edges: the slot's rounded ends cut off, and the names at the ends cut mid-letter ("ST TEST", "KUOW").
+
+Now:
+- A row a little too wide fits without scrolling. Each position gives up its room above a floor, in proportion to how much it has, and its name shrinks a little (`presetSlots` in `Packages/RadioCore/Sources/RadioCore/PresetSlots.swift`, with tests). The floor is the room the name needs at 65% of the printed size, so a name is never cut short to make the row fit; a name already shrinks to 60% where its slot is capped at nine letters' room.
+- A row that cannot fit that way keeps every name at its own width, and scrolls. The slot stays whole under it, rounded at both ends, and the names and notches fade out at an end where there are more, so it reads as more that way, not as broken.
+
+Checked on an iPhone 17 Pro simulator (iOS 27.2), muted: with "RADIOMAST TEST" and "KEXP" the row fits, both names whole; with five stations (three of them long, added for the check) it scrolls with KEXP under the knob in the middle and the neighbours fading at both ends, upright and on its side; scrolled to the end, the fade moves to the start and "BBC RADIO 6 MUSIC" shows whole. On the iPhone Duo simulator, half open, the same five scroll with every name whole (an earlier try that squeezed them in cut three names short, so the floor was raised). Not yet seen on a real phone.
+
+
 ## What has not been verified
 
 - The on-phone check of this build. Nothing here was run on a real iPhone Duo; the Add flow, the empty radio, the preset row and the standby faces were seen on the simulator only.
