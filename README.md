@@ -435,7 +435,7 @@ After trying the build on the phone, the owner asked for three changes. All thre
 - The preset row starts with the "＋" key, and the slot is only as long as its stations. With one station the row is "＋" and a short slot with that station; with two, a slot twice as long. Remove and add still work.
 - "No stations yet" is small now: on the empty dial (flex and flat) it is a small label in the plate's printed lettering on a strip of the face colour, and on the standby faces it is a small printed label where the name goes, with "Open the radio to add one" under it.
 
-Screenshots 80, 81, 85 and 86 in `docs/check/` were taken before these changes and still show the earlier design.
+Screenshots 80, 81, 85 and 86 in `docs/check/` were retaken on 2026-12-06 with the new badge.
 
 Then two more, also seen on the simulator only:
 
@@ -475,7 +475,7 @@ A new bundle id starts with an empty app, so a simulator's old stations and dial
 
 The reasons and the exact names are in `docs/superpowers/specs/2026-12-06-kw-101-rename-design.md`.
 
-Checked:
+Checked: on the iPhone Duo simulator (iOS 27.1), launched muted, the new badge and the word RADIO show in flex, flat and standby, with the radio empty and with two stations on it. The About card opens on a long press of the badge and shows two credits, Stations and Streams, with the new name. On an iPhone simulator with no hinge (iOS 27.2) the smallest badge was zoomed in on: the Morse marks stay separate marks, and RADIO sits on the same baseline as KW-101. Retaken in `docs/check/`: 40, 43, 70, 80, 81, 85 and 86. 82, 83 and 84 show neither the badge nor the name, so they were left. The retaken captures show the faces as they are now, so they differ from the old ones in details (for example the MUTING lamp and the preset row), and 40, 43, 70 and 85 use the two sample stations, not the old ones. Not seen on a real phone: how VoiceOver reads "KW-101 radio", the name under the icon on a real home screen, and the icon on a real device.
 
 
 ## What has not been verified
