@@ -177,6 +177,7 @@ struct FullDialTests {
     @Test func restoreWithNoAnswerStillFindsWhatThePhoneHas() async throws {
         try await withStore { session in
             try await session.buyProduct(identifier: FullDial.productID)
+            try #require(await storeLists(FullDial.productID))                   // on the phone
             try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .appStoreSync)
             let dial = FullDial(defaults: freshDefaults())
             #expect(await dial.restore() == .found)
@@ -212,9 +213,12 @@ private func freshDefaults() -> UserDefaults {
     return UserDefaults(suiteName: defaultsName)!
 }
 
-/// Whether the store lists `productID` among what is owned.
+/// Waits up to 5 s for the store to list `productID` among what is owned.
 private func storeLists(_ productID: String) async -> Bool {
-    for await _ in Transaction.currentEntitlements(for: productID) { return true }
+    for _ in 0..<100 {
+        for await _ in Transaction.currentEntitlements(for: productID) { return true }
+        try? await Task.sleep(for: .milliseconds(50))
+    }
     return false
 }
 
