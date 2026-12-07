@@ -7,9 +7,9 @@ import SwiftUI
 struct AboutCard: View {
     @Environment(\.dismiss) private var dismiss
     let fullDial: FullDial
-    /// Set when "Restore a purchase" found nothing, under the link. The card's own: a newly
-    /// opened card starts without it.
-    @State private var notFound = false
+    /// What the last restore found wrong, under the link: no purchase, or no answer from the App
+    /// Store. One at a time. The card's own: a newly opened card starts without it.
+    @State private var restoreNote: String?
     /// True while a restore is in flight, so a second tap does nothing.
     @State private var restoring = false
     /// The restore in flight; cancelled when the card goes, so it then does nothing more.
@@ -70,8 +70,6 @@ struct AboutCard: View {
         .onDisappear { restoreWork?.cancel() }
     }
 
-    private static let noPurchase = "No purchase found for this Apple Account."
-
     /// What the full dial is, and a way to restore it. Information, not a second place to sell.
     private var fullDialEntry: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -82,6 +80,7 @@ struct AboutCard: View {
                 .accessibilityHidden(true)
             if fullDial.owned {
                 Text("Yours. This radio holds \(StationList.limit) stations.")
+                    .accessibilityLabel("The full dial. Yours. This radio holds \(StationList.limit) stations.")
             } else {
                 Text("This radio holds \(StationList.freeLimit) stations. The full dial holds \(StationList.limit), for one payment.")
                 Button(action: restore) {
@@ -92,8 +91,8 @@ struct AboutCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                if notFound {
-                    Text(Self.noPurchase)
+                if let restoreNote {
+                    Text(restoreNote)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Face.lampRed)
                         .fixedSize(horizontal: false, vertical: true)
@@ -103,21 +102,29 @@ struct AboutCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// Found, the entry turns into the owned one by itself, as it reads `fullDial.owned`;
-    /// not found, it says so, and says it aloud.
+    /// Found, the entry turns into the owned one by itself, as it reads `fullDial.owned`, and the
+    /// full dial is said to be yours; not found, or no answer from the App Store, it says so under
+    /// the link, and says it aloud; cancelled says nothing.
     private func restore() {
         guard !restoring else { return }
         restoring = true
-        notFound = false
+        restoreNote = nil
         restoreWork = Task {
             // A task of its own, so leaving the card never cancels the store call itself.
-            let found = await Task { @MainActor in await fullDial.restore() }.value
+            let outcome = await Task { @MainActor in await fullDial.restore() }.value
             if Task.isCancelled { return }
             restoring = false
-            if found != .found {
-                notFound = true
-                AccessibilityNotification.Announcement(Self.noPurchase).post()
+            switch outcome {
+            case .found: AccessibilityNotification.Announcement(FullDial.bought).post()
+            case .notFound: say(FullDial.noPurchase)
+            case .noAnswer: say(FullDial.storeNoAnswer)
+            case .cancelled: break
             }
         }
+    }
+
+    private func say(_ text: String) {
+        restoreNote = text
+        AccessibilityNotification.Announcement(text).post()
     }
 }

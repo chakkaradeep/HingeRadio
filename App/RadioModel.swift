@@ -286,7 +286,7 @@ import UIKit
 
     /// Adds `station` at the end of the presets, unless `StationList.add` refuses it (`limit` is
     /// the room the radio has); saved and on the dial when added.
-    func add(_ station: Station, limit: Int = StationList.limit) -> AddOutcome {
+    func add(_ station: Station, limit: Int) -> AddOutcome {
         var next = stations
         let outcome = next.add(station, limit: limit)
         if outcome == .added { change(to: next) }

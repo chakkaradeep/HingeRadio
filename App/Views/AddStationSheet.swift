@@ -36,8 +36,9 @@ struct AddStationSheet: View {
     /// How the last purchase asked for here went, under the paid button. The sheet's own: a newly
     /// opened sheet starts without it.
     @State private var buyNote: BuyNote?
-    /// Set when "Restore a purchase" found nothing, under the link.
-    @State private var restoreNotFound = false
+    /// What the last restore asked for here found wrong, under the link: no purchase, or no answer
+    /// from the App Store. One at a time; a new restore clears it.
+    @State private var restoreNote: String?
     @State private var directoryShown = false
     /// True once a station has gone on the dial: the sheet is closing, and Add does nothing more.
     @State private var added = false
@@ -97,9 +98,6 @@ struct AddStationSheet: View {
     private static let familySharing = " Shared with your family through Family Sharing."
     private static let waitingForApproval = "Waiting for approval. The dial opens up when the purchase is approved."
     private static let notThrough = "The purchase did not go through. Try again."
-    private static let storeNoAnswer = "The App Store did not answer."
-    private static let noPurchase = "No purchase found for this Apple Account."
-    private static let bought = "The full dial is yours. Room for \(StationList.limit) stations."
     private static let full = "Your radio is full. Remove a station first."
     private static let responsibility = "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them."
 
@@ -354,7 +352,7 @@ struct AddStationSheet: View {
             buyButton
             // Each message sits by the control it is about; under the paid button, one at a time.
             if fullDial.shop == .noAnswer {
-                message(Self.storeNoAnswer)
+                message(FullDial.storeNoAnswer)
                 Button {
                     askAgain()
                 } label: {
@@ -385,7 +383,7 @@ struct AddStationSheet: View {
             aside(fullDial.familyShared ? Self.fullDialTerms + Self.familySharing : Self.fullDialTerms)
             Button(action: restore) { linkText("Restore a purchase") }
                 .buttonStyle(.plain)
-            if restoreNotFound { message(Self.noPurchase) }
+            if let restoreNote { message(restoreNote) }
         }
     }
 
@@ -652,7 +650,7 @@ struct AddStationSheet: View {
             storeBusy = false
             switch outcome {
             case .bought:
-                AccessibilityNotification.Announcement(Self.bought).post()
+                AccessibilityNotification.Announcement(FullDial.bought).post()
                 add()
             case .waiting: say(.waiting, Self.waitingForApproval)
             case .failed: say(.failed, Self.notThrough)
@@ -662,18 +660,21 @@ struct AddStationSheet: View {
     }
 
     /// "Restore a purchase": found, the offer gives way to Add by itself, as the sheet reads
-    /// `fullDial.owned`; not found, it says so.
+    /// `fullDial.owned`, and the full dial is said to be yours; not found, or no answer from the
+    /// App Store, it says so under the link; cancelled says nothing.
     private func restore() {
         guard !added, !storeBusy else { return }
         storeBusy = true
-        restoreNotFound = false
+        restoreNote = nil
         storeWork = Task {
-            let found = await Self.untouched { await fullDial.restore() }
+            let outcome = await Self.untouched { await fullDial.restore() }
             if Task.isCancelled { return }
             storeBusy = false
-            if found != .found {
-                restoreNotFound = true
-                AccessibilityNotification.Announcement(Self.noPurchase).post()
+            switch outcome {
+            case .found: AccessibilityNotification.Announcement(FullDial.bought).post()
+            case .notFound: sayRestore(FullDial.noPurchase)
+            case .noAnswer: sayRestore(FullDial.storeNoAnswer)
+            case .cancelled: break
             }
         }
     }
@@ -689,7 +690,7 @@ struct AddStationSheet: View {
             if Task.isCancelled { return }
             storeBusy = false
             if fullDial.shop == .noAnswer {
-                AccessibilityNotification.Announcement(Self.storeNoAnswer).post()
+                AccessibilityNotification.Announcement(FullDial.storeNoAnswer).post()
             }
         }
     }
@@ -704,6 +705,11 @@ struct AddStationSheet: View {
 
     private func say(_ note: BuyNote, _ text: String) {
         buyNote = note
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    private func sayRestore(_ text: String) {
+        restoreNote = text
         AccessibilityNotification.Announcement(text).post()
     }
 
