@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The maker's badge: "Hinge" in script over an underline that ends in the orange needle, with
-/// RADIO in small capitals. Artwork from `tools/build_badge.py`. VoiceOver skips it unless a face
-/// gives it a label.
+/// The maker's badge: "KW-101" printed in plain strokes like a model plate, over a row of Morse
+/// code that spells RADIO and ends in the orange needle. Artwork from `tools/build_badge.py`.
+/// VoiceOver skips it unless a face gives it a label.
 struct BadgeView: View {
     let height: CGFloat
 

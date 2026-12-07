@@ -1,52 +1,110 @@
-"""Builds the badge and icon artwork (Badge.svg, AppIcon.svg): usage build_badge.py FONT OUT_DIR.
+"""Builds the badge and icon artwork (Badge.svg, AppIcon.svg): usage build_badge.py OUT_DIR.
 
-The letters H, i, n, g, e come from Yellowtail Regular (Astigmatic, Apache 2.0; see
-App/Resources/Yellowtail-LICENSE.txt), changed: the i has a round station dot. The word RADIO, the
-underline and the needle are our own. Needs fontTools; the font itself is not in the repo.
+Everything is drawn here in plain strokes, with no font. The badge prints KW-101 like a model
+plate (capitals 27 tall on the baseline y 44, stroke 4.4, round ends and joins). Under it runs a
+row of Morse code spelling RADIO, one rounded mark per dot or dash, and an orange needle stands
+at the end of the row. The icon is KW in cream on a square ink ground, the same Morse row under
+it and a taller needle to the right.
 
 Badge.svg goes to App/Assets.xcassets/Badge.imageset. AppIcon.svg is rendered to the 1024 by 1024
-opaque AppIcon.png in App/Assets.xcassets/AppIcon.appiconset (headless Chrome's --screenshot did it).
+opaque AppIcon.png in App/Assets.xcassets/AppIcon.appiconset (headless Chrome's --screenshot did
+it, then the alpha channel was dropped).
 """
 import sys
-from fontTools.ttLib import TTFont
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-font, out = sys.argv[1], sys.argv[2]
-f = TTFont(font); gs = f.getGlyphSet(); cm = f.getBestCmap()
+
 INK, CREAM, NEEDLE = "#161616", "#F3F1EA", "#FF5B1F"
-def draw(text, x, base, size):
-    k = size / 2048; pen = SVGPathPen(gs, ntos=lambda v: ("%.2f" % v).rstrip("0").rstrip("."))
-    at = {}
+MORSE = {"R": ".-.", "A": ".-", "D": "-..", "I": "..", "O": "---"}
+
+# Printed capitals and figures in a box one unit tall: (width, strokes as (x, y) polylines).
+# The 0 is a stadium, drawn apart.
+PRINTED = {
+    "K": (0.64, [[(0, 0), (0, 1)], [(0.62, 0), (0, 0.6)], [(0.22, 0.4), (0.64, 1)]]),
+    "W": (1.16, [[(0, 0), (0.29, 1), (0.58, 0.22), (0.87, 1), (1.16, 0)]]),
+    "-": (0.34, [[(0, 0.56), (0.34, 0.56)]]),
+    "1": (0.3, [[(0, 0.24), (0.3, 0), (0.3, 1)]]),
+    "0": (0.62, None),
+}
+
+BASELINE, CAP, STROKE, GAP = 44, 27, 4.4, 0.3
+
+
+def printed(text, x, color, base=BASELINE, h=CAP, width=STROKE):
+    """The lettering as one stroked path from x; returns it and the right edge of the ink."""
+    top, d = base - h, ""
     for c in text:
-        # The i is drawn without its own dot; ours is a round station dot from the dial.
-        g = gs["dotlessi"] if c == "i" else gs[cm[ord(c)]]
-        at[c] = x
-        g.draw(TransformPen(pen, (k, 0, 0, -k, x, base))); x += gs[cm[ord(c)]].width * k
-    return pen.getCommands(), at, k
-word, at, k = draw("Hinge", 2, 44, 56)
-dot = (at["i"] + 612 * k, 44 - 1060 * k)
-radio = ("M128 43.5V32.5H131.9A3.2 3.2 0 0 1 131.9 38.9H128M132.2 38.9L135.6 43.5"
-         "M141.4 43.5L145.8 32.5L150.2 43.5M143.1 39.9H148.5"
-         "M156 43.5V32.5H158.8A5.5 5.5 0 0 1 158.8 43.5ZM170.4 32.5V43.5"
-         "M176.6 38A5.5 5.5 0 1 1 187.6 38A5.5 5.5 0 1 1 176.6 38Z")
-g0 = at["g"]
-badge = f'''<svg xmlns="http://www.w3.org/2000/svg" width="194" height="64" viewBox="4 0 194 64">
-<!-- Letters adapted from Yellowtail, copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic, Apache License 2.0. Changed: see tools/build_badge.py. -->
-<path d="{word}" fill="{INK}"/>
-<circle cx="{dot[0]:.2f}" cy="{dot[1]:.2f}" r="3.1" fill="{INK}"/>
-<path d="{radio}" fill="none" stroke="{INK}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="square"/>
-<path d="M4 54.2L{g0-6:.1f} 53.6V56L4 54.8ZM{g0+15.5:.1f} 53.5L196 53.2V56.4L{g0+15.5:.1f} 56.1Z" fill="{INK}"/>
-<path d="M196 40V62" stroke="{NEEDLE}" stroke-width="3.6" stroke-linecap="round"/>
-</svg>
-'''
-open(out + "/Badge.svg", "w").write(badge)
-h, _, _ = draw("H", 172, 640, 626)
-icon = f'''<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<!-- Letters adapted from Yellowtail, copyright (c) 2011 Brian J. Bonislawsky DBA Astigmatic, Apache License 2.0. Changed: see tools/build_badge.py. -->
-<rect width="1024" height="1024" fill="{INK}"/>
-<path d="{h}" fill="{CREAM}"/>
-<path d="M222 752L800 743V773L222 764Z" fill="{CREAM}"/>
-<path d="M800 650V852" stroke="{NEEDLE}" stroke-width="32" stroke-linecap="round"/>
-</svg>
-'''
-open(out + "/AppIcon.svg", "w").write(icon)
+        w, lines = PRINTED[c]
+        if lines is None:
+            r = w * h / 2
+            d += (f"M{x:.2f} {top + r:.2f}A{r:.2f} {r:.2f} 0 0 1 {x + 2 * r:.2f} {top + r:.2f}"
+                  f"V{base - r:.2f}A{r:.2f} {r:.2f} 0 0 1 {x:.2f} {base - r:.2f}Z")
+        else:
+            for line in lines:
+                d += "M" + "L".join(f"{x + px * h:.2f} {top + py * h:.2f}" for px, py in line)
+        x += (w + GAP) * h
+    x -= GAP * h
+    path = (f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width}" '
+            f'stroke-linejoin="round" stroke-linecap="round"/>')
+    return path, x + width / 2
+
+
+def morse_units(text):
+    """Each mark's start and width in units, and the total: dot 1, dash 3, 1 between marks, 3
+    between letters."""
+    marks, x = [], 0
+    for i, ch in enumerate(text):
+        if i:
+            x += 3
+        for j, m in enumerate(MORSE[ch]):
+            if j:
+                x += 1
+            w = 1 if m == "." else 3
+            marks.append((x, w))
+            x += w
+    return marks, x
+
+
+def morse_row(x0, x1, y, text, color):
+    """The marks of text spread from x0 to x1, centred on y, one unit high and fully rounded."""
+    marks, total = morse_units(text)
+    u = (x1 - x0) / total
+    return "".join(
+        f'<rect x="{x0 + a * u:.2f}" y="{y - u / 2:.2f}" width="{w * u:.2f}" height="{u:.2f}" '
+        f'rx="{u / 2:.2f}" fill="{color}"/>'
+        for a, w in marks
+    )
+
+
+def badge_svg():
+    left = 6
+    letters, right = printed("KW-101", left, INK)
+    needle_x = right + 8
+    row = morse_row(left - STROKE / 2, needle_x - 5, 55, "RADIO", INK)
+    needle = (f'<path d="M{needle_x:.2f} 40V62" stroke="{NEEDLE}" stroke-width="3.6" '
+              f'stroke-linecap="round"/>')
+    width = needle_x + 4
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.2f}" height="64" '
+            f'viewBox="0 0 {width:.2f} 64">\n'
+            f'<g data-baseline="{BASELINE}">{letters}</g>\n{row}\n{needle}\n</svg>\n')
+
+
+def icon_svg():
+    k = 11.5                                    # the badge's units to icon pixels
+    letters, right = printed("KW", 0, CREAM)
+    row = morse_row(-STROKE / 2, right, 56, "RADIO", CREAM)
+    needle = (f'<path d="M{right + 7:.2f} 14V62" stroke="{NEEDLE}" stroke-width="2.4" '
+              f'stroke-linecap="round"/>')
+    w = (right + 8.2 + STROKE / 2) * k          # the artwork's width, needle included
+    x0, y0 = (1024 - w) / 2 + STROKE / 2 * k, 512 - 38 * k
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" '
+            f'viewBox="0 0 1024 1024">\n'
+            f'<rect width="1024" height="1024" fill="{INK}"/>\n'
+            f'<g transform="translate({x0:.1f} {y0:.1f}) scale({k})">{letters}{row}{needle}</g>\n'
+            f'</svg>\n')
+
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    with open(out + "/Badge.svg", "w") as f:
+        f.write(badge_svg())
+    with open(out + "/AppIcon.svg", "w") as f:
+        f.write(icon_svg())
