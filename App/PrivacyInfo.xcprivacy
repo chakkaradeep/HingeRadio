@@ -10,7 +10,7 @@
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
 	<array>
-		<!-- StationMemory (the locked station and needle position) and RadioModel (muted), read and written by the app only. -->
+		<!-- StationMemory (the locked station and needle position), RadioModel (muted) and FullDial (whether the full dial is owned), read and written by the app only. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>

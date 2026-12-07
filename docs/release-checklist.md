@@ -19,6 +19,7 @@ These block the upload itself.
 - [ ] `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist` (the app uses only the system's HTTPS). Without it, every build waits on "Missing Compliance" until answered by hand.
 - [x] `CFBundleDisplayName` is "KW-101" (2026-12-06).
 - [ ] The launch screen has the face's colour (`UILaunchScreen` with a `UIColorName`), so launch does not flash white before the cream face. Optional.
+- [ ] The full dial, run once from Xcode (its scheme carries the store file) and seen on screen: buy (the payment sheet comes up and goes down, the Add sheet is still there, and the station is added); Ask to Buy, approved and declined; a refund from Xcode's transaction manager; and restore. None of this has been seen on screen yet.
 - [ ] Archive the Release build for a device, validate it, and upload it (Xcode Organizer).
 - [ ] TestFlight test information is filled in: what to test, a feedback email, and the notes in `docs/app-review-notes.md` (testers need the KEXP link too, since the app ships with no stations).
 - [ ] Internal testers first (no review). External testers need Beta App Review for the first build: contact details, review notes, and a privacy policy URL ready.
@@ -35,7 +36,9 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 - [ ] Battery over an hour of listening, locked and unlocked (Settings, Battery; Xcode Organizer's Energy pane once builds have run a few days).
 - [ ] The screen staying awake while the radio is on: decide whether that is wanted (review finding 2).
 - [ ] 120 frames a second on the wheels and the glides; haptics and the tick and click sounds.
-- [ ] The full dial, in TestFlight, with a sandbox or test account: buy, restore, a refund and Ask to Buy, each tried once. This needs the real bundle ID and the product in App Store Connect. Until then, none of them has run against the real store (the tests use a local store file).
+- [ ] The full dial, in TestFlight, with a sandbox or test account: buy, restore and Ask to Buy, each tried once. This needs the real bundle ID and the product in App Store Connect. Until then, none of them has run against the real store (the tests use a local store file). A refund is tried from Xcode (section 1): a sandbox refund needs an in-app refund request sheet, which the app does not have.
+- [ ] Pay for the full dial with the phone half open, and check the Add sheet does not close under the payment sheet. Leaving flex or flat closes it, and the purchase would then complete with no station added and nothing said.
+- [ ] With VoiceOver on, buy the full dial and hear "The full dial is yours".
 - [ ] Wi-Fi to mobile data and back, Low Data Mode, and no network at all.
 - [ ] An iPhone with no hinge, and an iPad running the iPhone app: App Review may use either.
 - [ ] VoiceOver, Reduce Motion, Switch Control, and the largest text sizes on the two sheets.
@@ -75,7 +78,7 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 - [ ] Apple-silicon Macs and Apple Vision Pro: decide whether the app is offered there. The build allows both (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD` and `SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD` are `YES`), and App Store Connect offers an iPhone app on both unless that is turned off under Pricing and Availability. Neither has a hinge, and the app was never run on either.
 - [ ] A screenshot of the full dial's offer (the Add sheet at 3 stations; `docs/check/91-full-dial-offer.png` is a start) is added to the product in App Store Connect, for its review.
 - [ ] The product is sent for review with the app's first version.
-- [ ] If the app is offered on Mac or Vision Pro, one purchase is tried there.
+- [ ] If the app is offered on Mac or Vision Pro, one purchase is tried there. On Vision Pro, `Product.purchase()` is marked unavailable in the SDK, so a failure there is to be expected: it would need SwiftUI's `PurchaseAction`, or the app is not offered on Vision Pro.
 - [ ] Accessibility labels on the product page: claim only what was checked on a phone.
 - [ ] App Review information: contact details, and `docs/app-review-notes.md` brought up to date (it carries the sample KEXP link, and the line for three more links that must be filled in, since the reviewer needs four stations to reach the offer). No sign-in is needed.
 
