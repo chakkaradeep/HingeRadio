@@ -112,15 +112,15 @@ struct FlatView: View {
     private func badge(em: CGFloat) -> some View {
         BadgeView(height: 1.3 * em)
             .accessibilityElement()
-            .accessibilityLabel("Hinge Radio")
+            .accessibilityLabel("KW-101 radio")
             .accessibilityAction(named: "About the dial", about)
             .onLongPressGesture(perform: about)
     }
 
-    /// The radio's name, as on the flex header; the badge already says it to VoiceOver.
+    /// The word RADIO beside the badge, as on the flex header; the badge already says it to VoiceOver.
     private func radioName(em: CGFloat) -> some View {
         let size = 0.72 * em
-        return Text("HINGE RADIO")
+        return Text("RADIO")
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .font(.system(size: size, weight: .bold))

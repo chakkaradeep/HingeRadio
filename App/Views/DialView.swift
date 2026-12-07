@@ -33,12 +33,12 @@ struct DialView: View {
         return HStack(alignment: .firstTextBaseline, spacing: 0.6 * size) {
             BadgeView(height: 1.3 * em)
                 .accessibilityElement()
-                .accessibilityLabel("Hinge Radio")
+                .accessibilityLabel("KW-101 radio")
                 .accessibilityAction(named: "About the dial", about)
                 .onLongPressGesture(perform: about)
             Spacer(minLength: 0)
-            // The radio's name, printed; the badge already says it to VoiceOver.
-            Text("HINGE RADIO")
+            // The word RADIO, printed beside the badge; the badge already says it to VoiceOver.
+            Text("RADIO")
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .accessibilityHidden(true)

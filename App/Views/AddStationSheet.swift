@@ -62,7 +62,7 @@ struct AddStationSheet: View {
     private static let webPage = "That's a web page, not a stream. Look for a Listen or Streaming page on the station's website."
     private static let insecure = "This stream isn't secure (http), and iOS won't play it."
     private static let noAnswer = "That link didn't answer. Check it and try again."
-    private static let unplayable = "Hinge Radio can't play that link. Check it and try again."
+    private static let unplayable = "KW-101 can't play that link. Check it and try again."
     private static let typeACallSign = "Type a call sign such as KEXP, or the station's name."
     private static let internetNote = "Not in the FCC's list, so it goes on the dial as an internet station, at a free spot."
     private static let fccNoAnswer = "The FCC's list didn't answer. Try again."

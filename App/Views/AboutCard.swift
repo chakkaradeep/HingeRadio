@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The "About the dial" sheet: where the stations, the streams and the badge's lettering come
-/// from, and whose the station names are. Set in the radio's own colours, in text
-/// styles so it grows with the text-size setting.
+/// The "About the dial" sheet: where the stations and the streams come from, and whose the
+/// station names are. Set in the radio's own colours, in text styles so it grows with the
+/// text-size setting.
 struct AboutCard: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -15,8 +15,7 @@ struct AboutCard: View {
 
     private static let credits = [
         Credit("Stations", "Stations you add are looked up in the FCC's public list of licensed stations, which gives their frequency and town."),
-        Credit("Streams", "You add the streams, from each station's own website. Hinge Radio plays them from the station and keeps no copy."),
-        Credit("Lettering", "The badge's lettering is adapted from Yellowtail, used under the Apache 2.0 licence."),
+        Credit("Streams", "You add the streams, from each station's own website. KW-101 plays them from the station and keeps no copy."),
     ]
 
     var body: some View {
@@ -47,7 +46,7 @@ struct AboutCard: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    Text("The station names belong to their broadcasters. Hinge Radio is not affiliated with them.")
+                    Text("The station names belong to their broadcasters. KW-101 is not affiliated with them.")
                         .foregroundStyle(Face.muted)
                 }
                 .font(.body)
