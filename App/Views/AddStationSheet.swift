@@ -25,7 +25,7 @@ struct AddStationSheet: View {
     @State private var callSign = ""
     /// Why the last call sign found nothing, under its field.
     @State private var callSignNote: String?
-    /// Why Add did not add, under the button; with the offer, how the purchase went.
+    /// Why Add did not add, under the button; with the offer, why Replace did not, under it.
     @State private var addNote: String?
     /// The station Add or "Replace last station" would put in another's place, while the person
     /// decides.
@@ -33,6 +33,11 @@ struct AddStationSheet: View {
     /// True while a purchase or a restore asked for here is in flight, so a second tap does
     /// nothing: a pinned dial's `buy()` answers without ever setting `buying`.
     @State private var storeBusy = false
+    /// How the last purchase asked for here went, under the paid button. The sheet's own: a newly
+    /// opened sheet starts without it.
+    @State private var buyNote: BuyNote?
+    /// Set when "Restore a purchase" found nothing, under the link.
+    @State private var restoreNotFound = false
     @State private var directoryShown = false
     /// True once a station has gone on the dial: the sheet is closing, and Add does nothing more.
     @State private var added = false
@@ -57,6 +62,8 @@ struct AddStationSheet: View {
         case asking
         case found(Station)
     }
+
+    private enum BuyNote { case waiting, failed }
 
     /// One alert for both ways a station takes another's place: Add at a taken frequency, and
     /// "Replace last station".
@@ -339,6 +346,7 @@ struct AddStationSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your radio holds \(StationList.freeLimit) stations. To add \(station.name):")
             buyButton
+            // Each message sits by the control it is about; under the paid button, one at a time.
             if fullDial.shop == .noAnswer {
                 message(Self.storeNoAnswer)
                 Button {
@@ -347,6 +355,11 @@ struct AddStationSheet: View {
                     linkText("Try again")
                 }
                 .buttonStyle(.plain)
+            } else if let buyNote {
+                switch buyNote {
+                case .waiting: message(Self.waitingForApproval, in: Face.ink)   // not a failure
+                case .failed: message(Self.notThrough)
+                }
             }
             if let last = model.stations.last {
                 Button {
@@ -366,13 +379,15 @@ struct AddStationSheet: View {
             aside(fullDial.familyShared ? Self.fullDialTerms + Self.familySharing : Self.fullDialTerms)
             Button(action: restore) { linkText("Restore a purchase") }
                 .buttonStyle(.plain)
+            if restoreNotFound { message(Self.noPurchase) }
         }
     }
 
     /// The ink capsule of Add, with the store's own price; off, with no price, until the store
-    /// has answered, and spinning while a purchase is under way.
+    /// has answered; off, with its price, while a purchase waits for approval; spinning while a
+    /// purchase is under way.
     private var buyButton: some View {
-        let ready = fullDial.shop == .ready
+        let ready = fullDial.shop == .ready && buyNote != .waiting
         let price = fullDial.price.map { " · \($0)" } ?? ""
         return Button(action: buy) {
             ZStack {
@@ -445,10 +460,10 @@ struct AddStationSheet: View {
     }
 
     /// A message under a field: why something did not work.
-    private func message(_ text: String) -> some View {
+    private func message(_ text: String, in colour: Color = Face.lampRed) -> some View {
         Text(text)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Face.lampRed)
+            .foregroundStyle(colour)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -621,17 +636,17 @@ struct AddStationSheet: View {
     /// "Get the full dial": bought, the station goes on the dial as Add puts it there. Waiting
     /// and failed say so; cancelled says nothing.
     private func buy() {
-        guard !added, !storeBusy else { return }
+        guard !added, !storeBusy, buyNote != .waiting else { return }
         storeBusy = true
-        addNote = nil
+        buyNote = nil
         Task {
             defer { storeBusy = false }
             switch await fullDial.buy() {
             case .bought:
                 AccessibilityNotification.Announcement(Self.bought).post()
                 add()
-            case .waiting: refuse(Self.waitingForApproval)
-            case .failed: refuse(Self.notThrough)
+            case .waiting: say(.waiting, Self.waitingForApproval)
+            case .failed: say(.failed, Self.notThrough)
             case .cancelled: break
             }
         }
@@ -642,11 +657,19 @@ struct AddStationSheet: View {
     private func restore() {
         guard !added, !storeBusy else { return }
         storeBusy = true
-        addNote = nil
+        restoreNotFound = false
         Task {
             defer { storeBusy = false }
-            if !(await fullDial.restore()) { refuse(Self.noPurchase) }
+            if !(await fullDial.restore()) {
+                restoreNotFound = true
+                AccessibilityNotification.Announcement(Self.noPurchase).post()
+            }
         }
+    }
+
+    private func say(_ note: BuyNote, _ text: String) {
+        buyNote = note
+        AccessibilityNotification.Announcement(text).post()
     }
 
     private func refuse(_ text: String) {
