@@ -478,6 +478,15 @@ The reasons and the exact names are in `docs/superpowers/specs/2026-12-06-kw-101
 Checked: on the iPhone Duo simulator (iOS 27.1), launched muted, the new badge shows in flex, flat and standby, with the radio empty and with two stations on it; the word RADIO shows beside it in flex and flat, and the standby face shows the badge alone. The About card opens on a long press of the badge and shows two credits, Stations and Streams, with the new name. On an iPhone simulator with no hinge (iOS 27.2) the smallest badge was zoomed in on: the Morse marks stay separate marks, and RADIO sits on the same baseline as KW-101. Retaken in `docs/check/`: 40, 43, 70, 71, 72, 80, 81, 85 and 86. 82, 83 and 84 show neither the badge nor the name, so they were left. The retaken captures show the faces as they are now, so they differ from the old ones in details (for example the MUTING lamp and the preset row), and 40, 43, 70, 71, 72 and 85 use the two sample stations, not the old ones. Earlier dated notes that name these files describe the captures as they were when those notes were written. Not seen on a real phone: how VoiceOver reads "KW-101 radio", the name under the icon on a real home screen, and the icon on a real device.
 
 
+## Phones with no hinge: the dial on its side (2026-12-06)
+
+On the iPhone 17 Pro, the owner found the radio held on its side "just not good": it showed the standby face, which has no dial and no way to add a station, with a wide empty band down the middle where the Duo's fold would be, and the words "Open the radio to add one". A phone with no hinge on its side now gets the flat face (`pose` in `Packages/RadioCore/Sources/RadioCore/Pose.swift`; the test is `noHingeIsFlexOrFlat`). Upright it keeps the flex face.
+
+The flat face on its side was laid out for the Duo's inner screen, 669 pt tall; an iPhone on its side is 402 pt tall, and the dial over the two halves did not fit (the badge row went off the top and the tuning wheel off the bottom). Under 560 pt tall the flat face now has its own layout (`onItsSideShort` in `App/Views/FlatView.swift`): the wheels run the full height at the edge, and left of them the badge row, the dial, and under it the name, the speaker and the preset row beside the frequency over the lamps. There is no fold, so nothing keeps clear of one. The Duo's inner screen is never that short, so its faces are as they were.
+
+Checked on an iPhone 17 Pro simulator (iOS 27.2), muted: on its side, with no stations, the dial reads "No stations yet" and the "＋ Add a station" key shows under the speaker; with two stations the call signs sit over their dots and the preset row shows the "＋" and both stations; switched on, the needle, the name, the lamps and the frequency light up. With the Island on either side nothing sits under it, and the radio played on through the turns. Upright is as it was. On the iPhone Duo simulator the flat face on its side keeps its own layout. Not yet seen on a real iPhone.
+
+
 ## What has not been verified
 
 - The on-phone check of this build. Nothing here was run on a real iPhone Duo; the Add flow, the empty radio, the preset row and the standby faces were seen on the simulator only.
@@ -511,4 +520,4 @@ Checked: on the iPhone Duo simulator (iOS 27.1), launched muted, the new badge s
 - A station whose stream moves stops working until the person pastes the new link; the app has no way to know.
 - The preset order is the order added, and there is no way to reorder it.
 - Starting Music from Control Center over the radio, then closing Control Center, makes the radio take the sound back.
-- On a phone with no hinge (not the intended device) the layout still leaves the clear band where the Duo's fold would be, across the middle of the screen upright and down the middle on its side.
+- On a phone with no hinge (not the intended device) the upright layout still leaves the clear band where the Duo's fold would be, across the middle of the screen.

@@ -36,9 +36,11 @@ private func p(_ screen: Screen, _ angle: Double?, landscape: Bool = false,
     #expect(p(.inner, 170, status: .fullyOpen) == .flat)
 }
 
-@Test func noHingeIsFlexOrBook() {
+/// A phone with no hinge has no fold to stand the book face on: on its side it gets the flat
+/// face, which has the dial.
+@Test func noHingeIsFlexOrFlat() {
     #expect(p(.inner, nil) == .flex)
-    #expect(p(.inner, nil, landscape: true) == .book)
+    #expect(p(.inner, nil, landscape: true) == .flat)
 }
 
 @Test func oddAnglesAreSafe() {

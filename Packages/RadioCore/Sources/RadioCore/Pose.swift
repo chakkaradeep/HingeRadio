@@ -34,7 +34,8 @@ public struct WindowReading: Sendable, Equatable {
 /// The input's angle must not be not-a-number; `Radio.setPose` filters it out.
 public func pose(_ input: PoseInput, config: PoseConfig = PoseConfig()) -> Pose {
     guard let angle = input.angle else {
-        return input.landscape ? .book : .flex
+        // No hinge, so no fold to stand the book face on: on its side the flat face, with the dial.
+        return input.landscape ? .flat : .flex
     }
     if angle < config.shutBelow { return .shut }
     if input.screen == .outer { return .tent }

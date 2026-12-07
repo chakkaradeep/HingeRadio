@@ -20,7 +20,9 @@ struct FlatView: View {
             let size = proxy.size
             let insets = faceInsets
             let em = Face.em(forWidth: min(size.width, size.height))
-            if size.width > size.height {
+            if size.width > size.height, size.height < Self.shortSide {
+                onItsSideShort(size: size, insets: insets, em: em)
+            } else if size.width > size.height {
                 onItsSide(size: size, insets: insets, em: em)
             } else {
                 upright(size: size, insets: insets, em: em)
@@ -101,6 +103,49 @@ struct FlatView: View {
                 .frame(width: half - insets.trailing - margin)
             }
             .frame(maxHeight: .infinity)
+        }
+        .padding(EdgeInsets(top: insets.top + margin, leading: insets.leading + margin,
+                            bottom: insets.bottom + margin, trailing: insets.trailing + margin))
+        .frame(width: size.width, height: size.height)
+    }
+
+    // MARK: - On its side, on a short screen
+
+    /// Below this height the side wheels cannot sit under the dial: an iPhone on its side, never
+    /// the iPhone Duo's inner screen (the same line the phone's screens are told apart by,
+    /// `PoseConfig.outerShortSideBelow`).
+    private static let shortSide: CGFloat = 560
+
+    /// An iPhone on its side: the wheels run the full height at the edge, and left of them the
+    /// badge row, the dial, and under it the name, the speaker and the preset row beside the
+    /// frequency over the lamps. There is no fold, so nothing keeps clear of one.
+    private func onItsSideShort(size: CGSize, insets: EdgeInsets, em: CGFloat) -> some View {
+        let margin = 0.7 * em
+        return HStack(alignment: .top, spacing: 1.1 * em) {
+            VStack(spacing: 0.4 * em) {
+                HStack(alignment: .firstTextBaseline) {
+                    badge(em: em)
+                    Spacer(minLength: 0)
+                    radioName(em: em)
+                }
+                TallDial(model: model, em: em, upright: false)
+                    .frame(height: 0.27 * size.height)
+                HStack(alignment: .top, spacing: 1.1 * em) {
+                    VStack(alignment: .leading, spacing: 0.35 * em) {
+                        nameAndLine(em: em, nameSize: 1.2 * em, lines: 1)
+                        GrilleView(em: em)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        PresetRow(model: model, em: em, onAdd: add)
+                    }
+                    VStack(alignment: .trailing, spacing: 0.3 * em) {
+                        frequency(em: em, size: 2.1 * em)
+                        lamps(em: em)
+                    }
+                    .fixedSize()
+                }
+                .frame(maxHeight: .infinity)
+            }
+            SideWheels(model: model, em: em)
         }
         .padding(EdgeInsets(top: insets.top + margin, leading: insets.leading + margin,
                             bottom: insets.bottom + margin, trailing: insets.trailing + margin))
