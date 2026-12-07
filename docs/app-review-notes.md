@@ -1,4 +1,4 @@
-Hinge Radio is an FM radio for the iPhone Duo. It ships with no stations and no stream links. You add each station yourself, by pasting a stream link from the station's own website. The app plays the stream straight from the station and keeps no copy. The app has no account, no sign-in and no server of its own.
+KW-101 is an FM radio for the iPhone Duo. It ships with no stations and no stream links. You add each station yourself, by pasting a stream link from the station's own website. The app plays the stream straight from the station and keeps no copy. The app has no account, no sign-in and no server of its own.
 
 To try it (about a minute):
 
@@ -17,4 +17,4 @@ Pasting a link to a web page, such as https://www.kexp.org/, shows "That's a web
 
 The only network calls the app makes are: to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and to Radio Browser's page if the person opens it. The app asks for no location and no permission, and it contains no analytics.
 
-The station names belong to their broadcasters. Hinge Radio is not affiliated with them.
+The station names belong to their broadcasters. KW-101 is not affiliated with them.

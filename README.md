@@ -1,10 +1,10 @@
-# Hinge Radio
+# KW-101
 
-Hinge Radio is a small SwiftUI app for the iPhone Duo, a folding iPhone. It is an FM radio with a dial. It ships with no stations: you paste a stream link from a station's own website, the app checks that it plays and looks the station up in the FCC's list of licensed stations, and the station lands on the dial at its real frequency and in a row of presets. A station the FCC does not list (an internet station) goes on the dial too, under the name you give it, at a free spot. The lower half of the inner screen is drawn like a 1960s pocket radio: a speaker grille, the preset row, and two thumbwheels on the right edge, one for volume and power and one for tuning. The hinge does not tune. It only tells the app how the phone is folded, and the app shows a different face for each way of folding. It is a prototype, and the owner means to ship it on the App Store. It is not on the App Store yet.
+KW-101 is a small SwiftUI app for the iPhone Duo, a folding iPhone. It is an FM radio with a dial. It ships with no stations: you paste a stream link from a station's own website, the app checks that it plays and looks the station up in the FCC's list of licensed stations, and the station lands on the dial at its real frequency and in a row of presets. A station the FCC does not list (an internet station) goes on the dial too, under the name you give it, at a free spot. The lower half of the inner screen is drawn like a 1960s pocket radio: a speaker grille, the preset row, and two thumbwheels on the right edge, one for volume and power and one for tuning. The hinge does not tune. It only tells the app how the phone is folded, and the app shows a different face for each way of folding. It is a prototype, and the owner means to ship it on the App Store. It is not on the App Store yet.
 
 ## A reference app
 
-Hinge Radio is published as a reference for building on the iPhone Duo's hinge with SwiftUI. Places worth reading:
+KW-101 is published as a reference for building on the iPhone Duo's hinge with SwiftUI. Places worth reading:
 
 - **The pose from the hinge.** `App/HingeSource.swift` feeds each hinge change in; `Packages/RadioCore/Sources/RadioCore/Pose.swift` turns the angle, the lit screen and the way up into one of five poses, with the measurements behind it in `docs/pose-measurements.md`.
 - **A face for each pose.** `App/RootView.swift` picks the face; `App/Views/` holds the flex radio, the standby face used in book, tent and shut, and the flat face with the tall dial. Each keeps clear of the fold and of the outer screen's camera.
@@ -14,11 +14,11 @@ Hinge Radio is published as a reference for building on the iPhone Duo's hinge w
 
 ### The streams
 
-The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and Hinge Radio is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and, if the person opens it, to Radio Browser's list of stations by state (see "Finding a station" below). There is no server of ours, no account, no key, and nothing about the person is sent anywhere. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
+The app ships with no station and no stream link. Every stream is one the person pastes, from the station's own website, and the app plays it straight from the station; none of them is licensed to this app, and the app keeps no copy. The station names belong to their broadcasters, and KW-101 is not affiliated with any of them. The only network calls are to the link the person pasted (and the entries of a playlist it returns), to the FCC's public list with one call sign, and, if the person opens it, to Radio Browser's list of stations by state (see "Finding a station" below). There is no server of ours, no account, no key, and nothing about the person is sent anywhere. The text for App Review's notes, with one link to try, is in `docs/app-review-notes.md`.
 
 ### Licence
 
-The code is under the Apache License 2.0 (`LICENSE`). The badge's and the app icon's letters are adapted from the font Yellowtail, also Apache 2.0 (`App/Resources/Yellowtail-LICENSE.txt`).
+The code is under the Apache License 2.0 (`LICENSE`).
 
 
 ## How to run it
@@ -35,17 +35,17 @@ Then, with `<id>` standing for the chosen device id:
 
 ```
 xcodegen generate
-xcodebuild -project HingeRadio.xcodeproj -scheme HingeRadio \
+xcodebuild -project KW101.xcodeproj -scheme KW101 \
   -destination 'platform=iOS Simulator,id=<id>' \
   -derivedDataPath build/DerivedData build
 ```
 
-To launch it, either open `HingeRadio.xcodeproj` in Xcode, choose that simulator and press Run, or from the command line:
+To launch it, either open `KW101.xcodeproj` in Xcode, choose that simulator and press Run, or from the command line:
 
 ```
 xcrun simctl boot <id>          # skip if it is already running
-xcrun simctl install <id> build/DerivedData/Build/Products/Debug-iphonesimulator/HingeRadio.app
-xcrun simctl launch <id> com.example.HingeRadio
+xcrun simctl install <id> build/DerivedData/Build/Products/Debug-iphonesimulator/KW101.app
+xcrun simctl launch <id> com.example.KW101
 ```
 
 
@@ -56,7 +56,7 @@ The phone has five poses. The app works out which one from the hinge angle, whic
 | Pose | How the phone is | What the app shows | Sound |
 |---|---|---|---|
 | Flex | Partly folded, inner screen, upright | The full radio, with the preset row and the badge's "About the dial" card | Plays |
-| Book | Partly folded, inner screen, on its side | Standby face: station name, the line under it, power, tuned and muting lamps, frequency, speaker grille, the Hinge Radio badge, and the volume and tuning wheels at the right edge | Plays |
+| Book | Partly folded, inner screen, on its side | Standby face: station name, the line under it, power, tuned and muting lamps, frequency, speaker grille, the KW-101 badge, and the volume and tuning wheels at the right edge | Plays |
 | Tent | Partly folded, outer screen | The same standby face | Plays |
 | Flat | Fully open | The tall dial, with the preset row | Plays |
 | Shut | Closed | The same standby face | Plays |
@@ -86,7 +86,7 @@ The sheet says plainly what went wrong, in these words:
 | That's a web page, not a stream. Look for a Listen or Streaming page on the station's website. | The link is a web page (`docs/check/84-add-web-page.png` is `https://www.kexp.org/`) |
 | This stream isn't secure (http), and iOS won't play it. | The link is http after redirects |
 | That link didn't answer. Check it and try again. | No answer in 8 seconds, or the server is down |
-| Hinge Radio can't play that link. Check it and try again. | It answered, with something that is not audio the app plays |
+| KW-101 can't play that link. Check it and try again. | It answered, with something that is not audio the app plays |
 | Type a call sign such as KEXP, or the station's name. | Find with the field empty |
 | The FCC's list didn't answer. Try again. | The look-up failed |
 | Your radio is full. Remove a station first. | There are 20 stations already |
@@ -109,11 +109,11 @@ The dial shows the stations in frequency order: the tuning wheel and a tap on it
 
 A name that contains the station's own frequency shows without it, because the frequency is already on the face ("94.7 WLS" shows as WLS). Other numbers stay (Hot 97, Z100).
 
-The badge and the app icon are drawn by `tools/build_badge.py`; their letters are adapted from the font Yellowtail (Apache 2.0, see `App/Resources/Yellowtail-LICENSE.txt`).
+The badge and the app icon are drawn by `tools/build_badge.py`, with no font. The badge is KW-101 printed in plain round-ended strokes, with a row of Morse under it that spells RADIO and an orange needle at the end. The icon is the same Morse row and needle on an ink ground, with a cream KW.
 
-A long press on the badge opens a sheet, "About the dial", with a Done button. It says where the stations and frequencies come from (the FCC's public list of licensed stations, which gives their frequency and town), where the streams come from (the person adds them, from each station's own website, and Hinge Radio plays them from the station and keeps no copy), the lettering (Yellowtail), and that the station names belong to their broadcasters and the app is not affiliated with them. It is set in the face's colours and its text follows the text-size setting. It sits on the lower half, clear of the fold, and goes away by itself when the phone leaves flex. To VoiceOver the badge still reads "Hinge Radio", with an "About the dial" action.
+A long press on the badge opens a sheet, "About the dial", with a Done button. It says where the stations and frequencies come from (the FCC's public list of licensed stations, which gives their frequency and town), where the streams come from (the person adds them, from each station's own website, and KW-101 plays them from the station and keeps no copy), and that the station names belong to their broadcasters and the app is not affiliated with them. It is set in the face's colours and its text follows the text-size setting. It sits on the lower half, clear of the fold, and goes away by itself when the phone leaves flex. To VoiceOver the badge still reads "KW-101 radio", with an "About the dial" action.
 
-The top half is the dial: the badge, the name "Hinge Radio", the needle, a row of dots for the stations (dots only on the half-open dial; the fully open tall dial keeps its names and tape), then the station window, in two rows: the station name with its frequency beside it, then the line under the name with three small lamps beside it, each with its name printed beside it:
+The top half is the dial: the badge, the word RADIO printed beside it, the needle, a row of dots for the stations (dots only on the half-open dial; the fully open tall dial keeps its names and tape), then the station window, in two rows: the station name with its frequency beside it, then the line under the name with three small lamps beside it, each with its name printed beside it:
 
 - POWER is red while the radio is on and unlit when it is off.
 - TUNED is green while a station plays, glows dimly green while one tunes in, and is unlit off a station.
@@ -123,7 +123,7 @@ Switched off, the space for the station name is empty: the unlit POWER lamp says
 
 The needle follows the tuning wheel on every move, near a station too, and the frequency under it changes with it. Inside a station's zone the station is locked and its name shows while the needle sits a little either side of the mark. When you let go slowly the needle eases onto the mark in about a fifth of a second, quietly (no ticks). A finger resting on the wheel stops a glide under it.
 
-The radio opens where it was left: with the needle where it came to rest, and on the station's mark when a station is locked there. It always opens switched off; the volume is not kept. The locked station's call sign and the needle position are saved (`HingeRadioStation` and `HingeRadioPosition` in the app's defaults) when the needle comes to rest after a release, a glide or a step and when the app goes to the background, never while it moves. A saved position that is not a number from 0 to 1 opens the dial mid-dial. `HingeRadioBand`, which the old city bands used, is no longer read.
+The radio opens where it was left: with the needle where it came to rest, and on the station's mark when a station is locked there. It always opens switched off; the volume is not kept. The locked station's call sign and the needle position are saved (`KW101Station` and `KW101Position` in the app's defaults) when the needle comes to rest after a release, a glide or a step and when the app goes to the background, never while it moves. A saved position that is not a number from 0 to 1 opens the dial mid-dial.
 
 The lower half is the front of a pocket radio: a speaker grille, the preset row under it, and two ridged wheels at the right edge. Each wheel has its name printed over it and a short printed scale beside it with a dot that shows where it is turned. A wheel turns only once the finger has moved 6 pt; a touch that lifts before that is a tap.
 
@@ -147,7 +147,7 @@ MUTING is the mute click: the first step of the VOLUME wheel above OFF, from the
 - Turning up out of the step gives one heavy knock and the firm stop sound.
 - There is no soft tick inside the step. Switching on or off at the step is the power click, which wins over the knock.
 - The MUTING lamp is a light, like POWER and TUNED: amber while the wheel is in the step, so only with the radio on. It cannot be tapped.
-- It is not remembered on its own: the radio opens switched off, and muting is wherever the wheel is. The setting the old tappable lamp saved (`HingeRadioMuting`) is removed at launch.
+- It is not remembered on its own: the radio opens switched off, and muting is wherever the wheel is.
 - VoiceOver reads the volume wheel as "Off", "Muting, 20 percent" in the step, or "60 percent" above it. Its adjust steps of 10 percent reach the step on the way down.
 
 With the radio off, the tick and static engine and the audio session rest 2 seconds after the last tick, click or touch. They wake on the next touch of a wheel or the preset row, or on power-on. The first tick after a wake can come a few milliseconds late or be lost. The player is checked every 0.1 second only while a station is wanted or playing.
@@ -203,19 +203,19 @@ On the simulator, for about 1.3 seconds after a jump from closed, the app briefl
 
 ### Running silently
 
-Launch with the argument `-HingeRadioMuted YES` and the app plays nothing, ticks and clicks included: stations still connect, and the lamps, text, log lines and the taps you feel behave the same. In Xcode, add it under the scheme's Run, Arguments. From the command line:
+Launch with the argument `-KW101Muted YES` and the app plays nothing, ticks and clicks included: stations still connect, and the lamps, text, log lines and the taps you feel behave the same. In Xcode, add it under the scheme's Run, Arguments. From the command line:
 
 ```
-xcrun simctl launch <id> com.example.HingeRadio -HingeRadioMuted YES
+xcrun simctl launch <id> com.example.KW101 -KW101Muted YES
 ```
 
 
 ### The log
 
-Lines are in the `HingeRadio` subsystem. Read them with:
+Lines are in the `KW101` subsystem. Read them with:
 
 ```
-xcrun simctl spawn <id> log show --last 3m --style compact --predicate 'subsystem == "HingeRadio"'
+xcrun simctl spawn <id> log show --last 3m --style compact --predicate 'subsystem == "KW101"'
 ```
 
 - `POSE shut|tent|flex|book|flat` when the pose changes.
@@ -340,8 +340,8 @@ This pass ran on the final build (commit `8987edd`) on the iPhone Duo simulator 
   - Los Angeles: `LOCK KROQ-FM` (after `LOCK KIIS-FM`, `LOCK KOST` and `LOCK KPWR` on the way), `CONNECT`, `PLAYING` (5.8 s).
   - Passing stations logged a `LOCK` each and no `CONNECT` for them. Pressing the city key also gave a `STOP`, then a new `LOCK`, `CONNECT` and `PLAYING` for the station under the needle (WHTZ in New York, WSRB in Chicago).
 - **Flex to book and back.** Turning the simulator logged `POSE book`, then turning back `POSE flex`. No `STOP` and no `CONNECT` between them. In a screenshot the book screen showed "KROQ", "Pasadena", "106.7", "MHz", the green lamp and the power button.
-- **Flat and back.** Hinge to open logged `POSE flat`, then 110 degrees logged `POSE flex`. No `STOP` and no `CONNECT` between. In a screenshot the flat screen showed "Hinge Radio", "Fold me" and "Sit the phone half open to use the radio."
-- **Shut and reopen.** Hinge to closed logged `STOP` and `POSE shut` (with a passing `POSE tent` just before, as the hinge swept down). A screenshot of the outer screen showed "Hinge Radio", "Closed" and "Open the phone to listen again." From closed, the hinge at 60 degrees logged `CONNECT KROQ-FM` and, 2.7 s later, `PLAYING KROQ-FM`. Passing `POSE flex` and `POSE tent` lines showed in between and caused no extra `STOP` or `CONNECT`.
+- **Flat and back.** Hinge to open logged `POSE flat`, then 110 degrees logged `POSE flex`. No `STOP` and no `CONNECT` between. In a screenshot the flat screen showed the app's name, "Fold me" and "Sit the phone half open to use the radio."
+- **Shut and reopen.** Hinge to closed logged `STOP` and `POSE shut` (with a passing `POSE tent` just before, as the hinge swept down). A screenshot of the outer screen showed the app's name, "Closed" and "Open the phone to listen again." From closed, the hinge at 60 degrees logged `CONNECT KROQ-FM` and, 2.7 s later, `PLAYING KROQ-FM`. Passing `POSE flex` and `POSE tent` lines showed in between and caused no extra `STOP` or `CONNECT`.
 - **Tent.** After that 60 degree jump the log settled on `POSE tent` and a screenshot showed the standby face on the outer screen ("KROQ", "Pasadena", "106.7 MHz", green lamp, power button). Moving from flex to tent without a break could not be checked: the outer screen is only reached through closed, which stops the radio.
 - **Leaving the app.** Pressing HOME logged `STOP` at 18:33:09.9, about a second or less after the press (the press itself is not in the log). Launching the app again logged `CONNECT KROQ-FM`, then `PLAYING KROQ-FM` 1.9 s later. A passing `POSE tent`, `POSE flex` also appeared after HOME, with no extra `STOP` or `CONNECT`.
 - **No hinge.** Run on the iPhone 17 simulator on iOS 27.2, muted. (A first try on an iPhone 17 on iOS 26.2 could not install the app, which needs iOS 27.1.) Upright, the app showed the full radio: dial on top, then the city keys, readout and power button, then the tape. The log showed no `POSE` line at launch. After switching on and a slow drag on the tape, it logged `STATIC`, `LOCK KZOK-FM`, `CONNECT KZOK-FM` and, 2.1 s later, `PLAYING KZOK-FM`. Turned on its side it logged `POSE book` and showed the standby face ("102.5 KZOK", "Seattle", "102.5 MHz", green lamp, power button). Turned back it logged `POSE flex`. No `STOP` and no `CONNECT` in between. On the sideways face the Dynamic Island covered the left edge of the station name (the "1" of "102.5" and the start of "Seattle"). In the upright screenshot it covered the middle of the title row ("HINGE RADI" and "TTLE" showed). Neither was fixed.
@@ -429,7 +429,7 @@ A bug found in this pass and fixed: with the keyboard up in flex, the sheet clos
 
 ## Owner's changes after the first phone install (2026-12-05)
 
-After trying the build on the phone, the owner asked for three changes. All three were seen on the simulator (Hinge Radio Duo), not yet on the phone.
+After trying the build on the phone, the owner asked for three changes. All three were seen on the simulator (the iPhone Duo simulator), not yet on the phone.
 
 - "Need help finding a station?" now opens Radio Browser's stations by state (`https://www.radio-browser.info/states`) instead of our directory site. The in-app browser showed its "Radio stations by state" page.
 - The preset row starts with the "＋" key, and the slot is only as long as its stations. With one station the row is "＋" and a short slot with that station; with two, a slot twice as long. Remove and add still work.
@@ -459,7 +459,23 @@ Then a way to quiet the static while searching:
 
 The owner put the app on an iPhone 17 Pro and asked for the Dynamic Island overlap to be fixed. The faces sit in a view that ignores the safe area, and inside such a view a `GeometryReader` reads the safe area as zero, so no face knew where the Island or the home indicator was. `RootView` now reads the safe area from an outer reader that keeps to it, and hands it to the faces (`faceInsets` in `App/Views/Face.swift`). Only a phone with no hinge gets it. A phone with no hinge never sends a hinge reading, so the faces keep to the safe area until a hinge reading arrives; on the iPhone Duo one does, and the faces keep zero insets, as they were laid out and checked on the phone. On the Duo's inner screen the window reports 82 pt at the top and 34 at the bottom; the faces did not use them before and do not now.
 
-Checked on an iPhone 17 Pro simulator (iOS 27.2), muted, with no stations. Upright, the badge and "HINGE RADIO" sit below the Island, and the "＋ Add a station" key and the tuning wheel end above the home indicator. On its side, with the Island on the left, the station line and the lamps start clear of it; turned the other way, the wheels stay clear of it. On the Hinge Radio Duo simulator the flex face is where it was, and a recording of the launch shows the badge at the same height from the first frame drawn, with no jump. Not yet seen on a real iPhone.
+Checked on an iPhone 17 Pro simulator (iOS 27.2), muted, with no stations. Upright, the badge and the printed name sit below the Island, and the "＋ Add a station" key and the tuning wheel end above the home indicator. On its side, with the Island on the left, the station line and the lamps start clear of it; turned the other way, the wheels stay clear of it. On the iPhone Duo simulator the flex face is where it was, and a recording of the launch shows the badge at the same height from the first frame drawn, with no jump. Not yet seen on a real iPhone.
+
+
+## A new name: KW-101 (2026-12-06)
+
+The app's first name clashed with the trademark of a well-known app, so it has a new one. The owner chose KW-101. What changed:
+
+- The name, in the app and in these documents: the home screen shows "KW-101", and the Add sheet's message says "KW-101 can't play that link."
+- The badge and the app icon. The badge prints KW-101 in plain strokes, with a Morse row under it that spells RADIO and an orange needle; the icon is a cream KW on ink with the same row and needle. Both are drawn by `tools/build_badge.py`, with no font, so the font and its licence file are gone.
+- The word RADIO is printed on the face beside the badge, where the old name used to be.
+- The project and the bundle id: `KW101.xcodeproj`, the scheme `KW101`, `com.example.KW101`. The saved keys, the log subsystem and the launch argument carry the new name too.
+
+A new bundle id starts with an empty app, so a simulator's old stations and dial position are not carried over. Add them again. The old saved keys are not read or removed.
+
+The reasons and the exact names are in `docs/superpowers/specs/2026-12-06-kw-101-rename-design.md`.
+
+Checked:
 
 
 ## What has not been verified
@@ -490,7 +506,7 @@ Checked on an iPhone 17 Pro simulator (iOS 27.2), muted, with no stations. Uprig
 
 ## Known rough edges
 
-- A link that answers once with a server error or a busy answer can read "Hinge Radio can't play that link", where "That link didn't answer" would be truer. It happened once with KNKX's link and the second try played. The check's log line does not record the HTTP status. A red message stays visible, dimmed, while a re-check runs.
+- A link that answers once with a server error or a busy answer can read "KW-101 can't play that link", where "That link didn't answer" would be truer. It happened once with KNKX's link and the second try played. The check's log line does not record the HTTP status. A red message stays visible, dimmed, while a re-check runs.
 - When the player reports an error for a station, the app loads it once more; a second error before any sound, or 12 seconds without sound, marks it "No signal". It is tried again when the needle comes back onto it 60 seconds or more later, and all of them are tried again when the network comes back.
 - A station whose stream moves stops working until the person pastes the new link; the app has no way to know.
 - The preset order is the order added, and there is no way to reorder it.

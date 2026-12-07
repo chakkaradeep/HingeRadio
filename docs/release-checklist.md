@@ -1,4 +1,4 @@
-# Hinge Radio: release checklist
+# KW-101: release checklist
 
 A living list. Tick a line when it is done; add the date or a link where it helps. TestFlight comes first; the App Store release list after it is the one to keep adding to.
 
@@ -9,12 +9,12 @@ Started 2026-12-06, from the review in `docs/2026-12-06-testflight-performance-r
 These block the upload itself.
 
 - [ ] Apple Developer Program membership is active, and the team ID is known.
-- [ ] A real bundle ID replaces `com.example.HingeRadio` (`bundleIdPrefix` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`). It cannot be changed after the first upload. The `simctl launch` lines in the README use it too.
+- [ ] A real bundle ID replaces `com.example.KW101` (`bundleIdPrefix` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`). It cannot be changed after the first upload. The `simctl launch` lines in the README use it too.
 - [ ] Signing is set in `project.yml`: `DEVELOPMENT_TEAM`, automatic signing.
-- [ ] The app record exists in App Store Connect (name, primary language, bundle ID, SKU). Check that the name "Hinge Radio" is free on the store.
+- [ ] The app record exists in App Store Connect (name, primary language, bundle ID, SKU). Check that the name "KW-101 Radio" is free on the store.
 - [ ] Version and build numbers come from build settings (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), and the build number goes up on every upload. Today `Info.plist` has a fixed `1.0` and `1`.
 - [ ] `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist` (the app uses only the system's HTTPS). Without it, every build waits on "Missing Compliance" until answered by hand.
-- [ ] `CFBundleDisplayName` is "Hinge Radio". Today the home screen would show "HingeRadio".
+- [x] `CFBundleDisplayName` is "KW-101" (2026-12-06).
 - [ ] The launch screen has the face's colour (`UILaunchScreen` with a `UIColorName`), so launch does not flash white before the cream face. Optional.
 - [ ] Archive the Release build for a device, validate it, and upload it (Xcode Organizer).
 - [ ] TestFlight test information is filled in: what to test, a feedback email, and the notes in `docs/app-review-notes.md` (testers need the KEXP link too, since the app ships with no stations).
@@ -41,9 +41,9 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 
 ### Pages on the web
 
-- [ ] A website with a support page. The Support URL is required; a Marketing URL is optional.
+- [ ] A website with a support page. The Support URL is required; a Marketing URL is optional. `kw101.app` was unregistered on 2026-12-06.
 - [ ] A privacy policy page, at a public URL (required for every app). What it has to say: no account, no analytics, no tracking, no data collected by us. The app's only network calls are to the stream link the person pasted (that station's server sees their IP address, as any player's would), to the FCC's public list with one call sign, and to Radio Browser's page if they open it. The station list and the dial position stay on the phone, and go into the phone's own backup.
-- [ ] Terms of use. Apple's standard licence applies unless a custom one is given. Decide whether to write a short one: the person is responsible for the streams they add; station names belong to their broadcasters; Hinge Radio is not affiliated with them.
+- [ ] Terms of use. Apple's standard licence applies unless a custom one is given. Decide whether to write a short one: the person is responsible for the streams they add; station names belong to their broadcasters; KW-101 is not affiliated with them.
 - [ ] The station directory site, if it ships with the release (`docs/superpowers/plans/2026-12-05-station-directory-site.md`).
 - [ ] The privacy policy and the terms can be reached from inside the app (the About card).
 
@@ -54,9 +54,9 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 - [ ] Content rights: the app plays third-party streams the person adds. Answer the content-rights question truthfully, and keep the reasoning in the review notes (the app ships with no stations and no stream links; guideline 5.2).
 - [ ] Export compliance: exempt (HTTPS only).
 - [ ] Age rating questionnaire. The app plays whatever stream the person adds and opens a web directory in an in-app browser, so expect a rating above the lowest.
-- [ ] The name. "Hinge" is also a well-known dating app's trademark: check for a conflict before the name is fixed on the store.
+- [ ] The name. Run the trademark search for "KW-101 Radio" and reserve it in App Store Connect.
 - [ ] Apple's trademark rules for saying "iPhone Duo" in the name, subtitle and screenshots.
-- [ ] Credits and licences: Yellowtail (Apache 2.0, the licence text ships in the app), the FCC's public list, Radio Browser.
+- [ ] Credits and licences: the FCC's public list, Radio Browser.
 - [ ] EU distribution: trader status declared, if the app is offered there.
 
 ### App Store Connect: the listing
