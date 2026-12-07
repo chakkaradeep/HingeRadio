@@ -20,6 +20,9 @@ struct RootView: View {
     private static let sheetExtra: CGFloat = 8
 
     var body: some View {
+        // Read here, not only inside the sheet's closure, so that the body runs again once the
+        // window is measured and the closure it hands the sheet sees the measured height.
+        let aboutHeight = max(windowHeight / 2 - Face.foldClearance - Self.sheetExtra, 0)
         // The outer reader keeps to the safe area, so it can say where the safe area is; the inner
         // one ignores it, so the faces get the whole screen, and inside it the safe area reads zero.
         GeometryReader { safe in
@@ -79,7 +82,7 @@ struct RootView: View {
             // The height is worked out from the upright fold: half the window less the fold's clear
             // band. On its side the fold is vertical, so the card simply covers the lower part.
             AboutCard(fullDial: fullDial)
-                .presentationDetents([.height(max(windowHeight / 2 - Face.foldClearance - Self.sheetExtra, 0))])
+                .presentationDetents([.height(aboutHeight)])
         }
         .sheet(isPresented: $addShown) {
             AddStationSheet(model: model, fullDial: fullDial)
