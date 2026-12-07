@@ -69,9 +69,10 @@ public struct StationList: Codable, Equatable, Sendable {
             && outcome(ofAdding: station, limit: Self.limit) == .added
     }
 
-    /// True when the note about the full dial is due: no full dial, and the free limit reached.
+    /// True when the note about the full dial is due: no full dial, the free limit reached, and
+    /// room left under `limit` (a free radio that already holds 20, after a refund, would gain nothing).
     public func saysFullDial(fullDial: Bool) -> Bool {
-        !fullDial && presets.count >= Self.freeLimit
+        !fullDial && presets.count >= Self.freeLimit && presets.count < Self.limit
     }
 
     /// The preset added most recently.

@@ -182,6 +182,39 @@ private func three() -> StationList {
     #expect(!list.saysFullDial(fullDial: false))
 }
 
+/// A free radio holding 20 (bought, then refunded): the full dial holds no more, so the note is not due.
+@Test func saysFullDialNotAtTwenty() {
+    var list = StationList()
+    for i in 0..<20 { _ = list.add(station("K\(i)", 88.1 + Double(i) * 0.2)) }
+    #expect(!list.saysFullDial(fullDial: false))
+    #expect(!list.saysFullDial(fullDial: true))
+}
+
+/// At the free limit, an internet station coming to a licensed station's frequency is turned away
+/// for room alone: at 20 it would go to a free spot.
+@Test func anInternetStationOnATakenFrequencyAtTheFreeLimitNeedsTheFullDial() {
+    var list = three()
+    let arriving = internet("Radiomast", 98.1)                                    // KING's frequency
+    #expect(list.outcome(ofAdding: arriving, limit: 3) == .full)
+    #expect(list.outcome(ofAdding: arriving, limit: 20) == .added)
+    #expect(list.needsFullDial(toAdd: arriving, fullDial: false))
+    #expect(list.add(arriving, limit: 3) == .full)
+    #expect(list.presets.map(\.callSign) == ["KING", "KUOW", "KNKX"])
+}
+
+/// At the free limit, a licensed station coming to a licensed station's frequency is a Replace
+/// question at either limit, never the full dial's.
+@Test func aLicensedStationOnATakenFrequencyAtTheFreeLimitIsAskedAbout() {
+    var list = three()
+    let king = list.presets[0]
+    let arriving = station("KXYZ", 98.1)
+    #expect(list.outcome(ofAdding: arriving, limit: 3) == .frequencyTaken(by: king))
+    #expect(list.outcome(ofAdding: arriving, limit: 20) == .frequencyTaken(by: king))
+    #expect(!list.needsFullDial(toAdd: arriving, fullDial: false))
+    #expect(list.add(arriving, limit: 3) == .frequencyTaken(by: king))
+    #expect(list.presets.map(\.callSign) == ["KING", "KUOW", "KNKX"])
+}
+
 @Test func replaceLastTakesTheLastPlace() {
     var list = three()
     #expect(list.last?.callSign == "KNKX")
