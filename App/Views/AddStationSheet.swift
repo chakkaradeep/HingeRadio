@@ -8,6 +8,9 @@ import SwiftUI
 /// card is.
 struct AddStationSheet: View {
     let model: RadioModel
+    /// Whether the full dial is owned, and the store's offer of it. Offered here only, where Add
+    /// would be, and never brought up by the sheet itself.
+    let fullDial: FullDial
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,10 +25,14 @@ struct AddStationSheet: View {
     @State private var callSign = ""
     /// Why the last call sign found nothing, under its field.
     @State private var callSignNote: String?
-    /// Why Add did not add, under the button.
+    /// Why Add did not add, under the button; with the offer, how the purchase went.
     @State private var addNote: String?
-    /// The station Add would put in another's place, while the person decides.
+    /// The station Add or "Replace last station" would put in another's place, while the person
+    /// decides.
     @State private var replacing: Replacement?
+    /// True while a purchase or a restore asked for here is in flight, so a second tap does
+    /// nothing: a pinned dial's `buy()` answers without ever setting `buying`.
+    @State private var storeBusy = false
     @State private var directoryShown = false
     /// True once a station has gone on the dial: the sheet is closing, and Add does nothing more.
     @State private var added = false
@@ -51,7 +58,15 @@ struct AddStationSheet: View {
         case found(Station)
     }
 
-    private struct Replacement { let old: Station, new: Station }
+    /// One alert for both ways a station takes another's place: Add at a taken frequency, and
+    /// "Replace last station".
+    private enum Replacement {
+        case atFrequency(old: Station, new: Station)
+        case last(old: Station, new: Station)
+
+        var old: Station { switch self { case let .atFrequency(old, _), let .last(old, _): old } }
+        var new: Station { switch self { case let .atFrequency(_, new), let .last(_, new): new } }
+    }
 
     /// One checker for the app's life: one ephemeral session, not one per sheet.
     private static let checker = LinkChecker()
@@ -67,6 +82,15 @@ struct AddStationSheet: View {
     private static let internetNote = "Not in the FCC's list, so it goes on the dial as an internet station, at a free spot."
     private static let fccNoAnswer = "The FCC's list didn't answer. Try again."
     private static let aboutDirectory = "You can always paste a link yourself. If you would rather browse, Radio Browser is a community-run directory of stations. It is separate from KW-101, which does not run it or choose what it lists. If you let it use your location, that goes to Radio Browser, not to KW-101."
+    private static let fullDialNote = "Your radio holds \(StationList.freeLimit) stations. Get the full dial and add more."
+    private static let fullDialTerms = "The full dial holds \(StationList.limit) stations. One payment, no subscription."
+    private static let familySharing = " Shared with your family through Family Sharing."
+    private static let waitingForApproval = "Waiting for approval. The dial opens up when the purchase is approved."
+    private static let notThrough = "The purchase did not go through. Try again."
+    private static let storeNoAnswer = "The App Store did not answer."
+    private static let noPurchase = "No purchase found for this Apple Account."
+    private static let bought = "The full dial is yours. Room for \(StationList.limit) stations."
+    private static let full = "Your radio is full. Remove a station first."
     private static let responsibility = "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them."
 
     var body: some View {
@@ -112,14 +136,10 @@ struct AddStationSheet: View {
             // Leaving the field with a typed link checks it, as Go does.
             if old == .link, new == nil { checkLink() }
         }
-        .alert(replacing.map { "\($0.old.callSign) is at \(Self.mhz($0.old.frequency)). Replace it?" } ?? "",
+        .alert(replacing.map(Self.question) ?? "",
                isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } }),
                presenting: replacing) { replacement in
-            Button("Replace", role: .destructive) {
-                guard !added else { return }
-                model.replace(replacement.old, with: replacement.new)
-                tune(to: replacement.new)
-            }
+            Button("Replace", role: .destructive) { replace(replacement) }
             Button("Cancel", role: .cancel) {}
         }
         .sheet(isPresented: $directoryShown) {
@@ -184,7 +204,9 @@ struct AddStationSheet: View {
     @ViewBuilder private var linkStatus: some View {
         switch check {
         case .idle:
-            aside(Self.note)
+            // At the free limit the note says so, in the same paragraph: plain text, no price.
+            aside(model.stations.saysFullDial(fullDial: fullDial.owned)
+                  ? Self.note + " " + Self.fullDialNote : Self.note)
         case .checking:
             EmptyView()
         case let .failed(text):
@@ -279,11 +301,7 @@ struct AddStationSheet: View {
                 finding = .asking
                 focus = .callSign
             } label: {
-                Text("Change station")
-                    .font(.body.weight(.semibold))
-                    .underline()
-                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                linkText("Change station")
             }
             .buttonStyle(.plain)
         }
@@ -295,19 +313,80 @@ struct AddStationSheet: View {
 
     // MARK: - Add
 
-    private var addSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button(action: add) {
-                Text("Add")
-                    .font(.body.weight(.bold))
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .foregroundStyle(Face.face)
-                    .background(Face.ink, in: Capsule())
+    /// Add, or, when room is the one thing in the way, the offer in its place.
+    @ViewBuilder private var addSection: some View {
+        if let station = foundStation, model.stations.needsFullDial(toAdd: station, fullDial: fullDial.owned) {
+            offer(station)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                Button(action: add) {
+                    Text("Add")
+                        .font(.body.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .foregroundStyle(Face.face)
+                        .background(Face.ink, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(foundStation.map { "Add \($0.callSign)" } ?? "Add")
+                if let addNote { message(addNote) }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(foundStation.map { "Add \($0.callSign)" } ?? "Add")
-            if let addNote { message(addNote) }
         }
+    }
+
+    /// Two ways on, the same size: the full dial, and the free way that keeps the radio as it is,
+    /// replacing the last station. The paid way never shows without the free one beside it.
+    private func offer(_ station: Station) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Your radio holds \(StationList.freeLimit) stations. To add \(station.name):")
+            buyButton
+            if fullDial.shop == .noAnswer {
+                message(Self.storeNoAnswer)
+                Button {
+                    Task { await fullDial.askShop() }
+                } label: {
+                    linkText("Try again")
+                }
+                .buttonStyle(.plain)
+            }
+            if let last = model.stations.last {
+                Button {
+                    addNote = nil
+                    replacing = .last(old: last, new: station)
+                } label: {
+                    Text("Replace last station")
+                        .font(.body.weight(.bold))
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .foregroundStyle(Face.ink)
+                        .background(Face.shade, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Replace \(last.callSign), the last station")
+            }
+            if let addNote { message(addNote) }
+            aside(fullDial.familyShared ? Self.fullDialTerms + Self.familySharing : Self.fullDialTerms)
+            Button(action: restore) { linkText("Restore a purchase") }
+                .buttonStyle(.plain)
+        }
+    }
+
+    /// The ink capsule of Add, with the store's own price; off, with no price, until the store
+    /// has answered, and spinning while a purchase is under way.
+    private var buyButton: some View {
+        let ready = fullDial.shop == .ready
+        let price = fullDial.price.map { " · \($0)" } ?? ""
+        return Button(action: buy) {
+            ZStack {
+                Text("Get the full dial" + price).opacity(fullDial.buying ? 0 : 1)
+                if fullDial.buying { ProgressView().tint(Face.face) }
+            }
+            .font(.body.weight(.bold))
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .foregroundStyle(Face.face)
+            .background(ready ? Face.ink : Face.muted, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(!ready || fullDial.buying)
+        .accessibilityLabel("Get the full dial" + price)
     }
 
     // MARK: - The directory
@@ -371,6 +450,22 @@ struct AddStationSheet: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Face.lampRed)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// An underlined link, as "Change station" is.
+    private func linkText(_ text: String) -> some View {
+        Text(text)
+            .font(.body.weight(.semibold))
+            .underline()
+            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+
+    private static func question(_ replacement: Replacement) -> String {
+        switch replacement {
+        case let .atFrequency(old, _): "\(old.callSign) is at \(mhz(old.frequency)). Replace it?"
+        case let .last(old, new): "Replace \(old.callSign) with \(new.callSign)?"
+        }
     }
 
     private static func mhz(_ frequency: Double) -> String { String(format: "%.1f", frequency) }
@@ -492,15 +587,65 @@ struct AddStationSheet: View {
     private func add() {
         guard !added, let station = foundStation else { return }
         addNote = nil
-        switch model.add(station) {
+        settle(model.add(station, limit: StationList.room(fullDial: fullDial.owned)), of: station)
+    }
+
+    /// What follows an add or a replace of the last station: tuned when added, else why not.
+    private func settle(_ outcome: AddOutcome, of station: Station) {
+        switch outcome {
         case .added:
             tune(to: station)
         case .alreadyThere:
             refuse("\(station.callSign) is already on your dial.")
         case .full:
-            refuse("Your radio is full. Remove a station first.")
+            // Without the full dial the offer is showing in Add's place (the purchase revoked
+            // with the sheet open), and says it.
+            if !model.stations.needsFullDial(toAdd: station, fullDial: fullDial.owned) { refuse(Self.full) }
         case let .frequencyTaken(by: taken):
-            replacing = Replacement(old: taken, new: station)
+            replacing = .atFrequency(old: taken, new: station)
+        }
+    }
+
+    /// Replace in the alert. A refused replace leaves every station as it was.
+    private func replace(_ replacement: Replacement) {
+        guard !added else { return }
+        switch replacement {
+        case let .atFrequency(old, new):
+            model.replace(old, with: new)
+            tune(to: new)
+        case let .last(_, new):
+            settle(model.replaceLast(with: new), of: new)
+        }
+    }
+
+    /// "Get the full dial": bought, the station goes on the dial as Add puts it there. Waiting
+    /// and failed say so; cancelled says nothing.
+    private func buy() {
+        guard !added, !storeBusy else { return }
+        storeBusy = true
+        addNote = nil
+        Task {
+            defer { storeBusy = false }
+            switch await fullDial.buy() {
+            case .bought:
+                AccessibilityNotification.Announcement(Self.bought).post()
+                add()
+            case .waiting: refuse(Self.waitingForApproval)
+            case .failed: refuse(Self.notThrough)
+            case .cancelled: break
+            }
+        }
+    }
+
+    /// "Restore a purchase": found, the offer gives way to Add by itself, as the sheet reads
+    /// `fullDial.owned`; not found, it says so.
+    private func restore() {
+        guard !added, !storeBusy else { return }
+        storeBusy = true
+        addNote = nil
+        Task {
+            defer { storeBusy = false }
+            if !(await fullDial.restore()) { refuse(Self.noPurchase) }
         }
     }
 

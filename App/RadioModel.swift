@@ -284,11 +284,20 @@ import UIKit
 
     // MARK: - Stations
 
-    /// Adds `station` at the end of the presets, unless `StationList.add` refuses it; saved and on
-    /// the dial when added.
-    func add(_ station: Station) -> AddOutcome {
+    /// Adds `station` at the end of the presets, unless `StationList.add` refuses it (`limit` is
+    /// the room the radio has); saved and on the dial when added.
+    func add(_ station: Station, limit: Int = StationList.limit) -> AddOutcome {
         var next = stations
-        let outcome = next.add(station)
+        let outcome = next.add(station, limit: limit)
+        if outcome == .added { change(to: next) }
+        return outcome
+    }
+
+    /// `station` takes the last preset's place, unless `StationList.replaceLast` refuses it; saved
+    /// and on the dial when added. A refusal leaves every station as it was.
+    func replaceLast(with station: Station) -> AddOutcome {
+        var next = stations
+        let outcome = next.replaceLast(with: station)
         if outcome == .added { change(to: next) }
         return outcome
     }

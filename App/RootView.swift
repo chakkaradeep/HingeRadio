@@ -8,6 +8,7 @@ import UIKit
 /// on its side.
 struct RootView: View {
     let model: RadioModel
+    let fullDial: FullDial
     @State private var aboutShown = false
     /// The Add sheet, opened from the preset row's "＋" in flex and flat. Held here so it stays open
     /// as the phone moves between those two poses.
@@ -81,7 +82,7 @@ struct RootView: View {
                 .presentationDetents([.height(max(windowHeight / 2 - Face.foldClearance - Self.sheetExtra, 0))])
         }
         .sheet(isPresented: $addShown) {
-            AddStationSheet(model: model)
+            AddStationSheet(model: model, fullDial: fullDial)
                 .presentationDetents([.large])
         }
         // The card and the Add sheet are for the poses with a dial: they go when the phone leaves
