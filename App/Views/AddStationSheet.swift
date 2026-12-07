@@ -43,6 +43,9 @@ struct AddStationSheet: View {
     @State private var added = false
     /// The check or lookup in flight; a new one cancels it.
     @State private var work: Task<Void, Never>?
+    /// A buy, restore or Try again in flight. Cancelled when the sheet goes, so the sheet then
+    /// does nothing more; the store call itself runs on untouched (see `untouched`).
+    @State private var storeWork: Task<Void, Never>?
     @FocusState private var focus: Field?
 
     private enum Field { case link, callSign }
@@ -153,7 +156,10 @@ struct AddStationSheet: View {
             SafariView(url: DirectoryLink.url)
                 .ignoresSafeArea()
         }
-        .onDisappear { work?.cancel() }
+        .onDisappear {
+            work?.cancel()
+            storeWork?.cancel()
+        }
     }
 
     // MARK: - Header
@@ -350,7 +356,7 @@ struct AddStationSheet: View {
             if fullDial.shop == .noAnswer {
                 message(Self.storeNoAnswer)
                 Button {
-                    Task { await fullDial.askShop() }
+                    askAgain()
                 } label: {
                     linkText("Try again")
                 }
@@ -639,9 +645,12 @@ struct AddStationSheet: View {
         guard !added, !storeBusy, buyNote != .waiting else { return }
         storeBusy = true
         buyNote = nil
-        Task {
-            defer { storeBusy = false }
-            switch await fullDial.buy() {
+        storeWork = Task {
+            let outcome = await Self.untouched { await fullDial.buy() }
+            // Gone: the full dial keeps the purchase; the station is neither added nor kept.
+            if Task.isCancelled { return }
+            storeBusy = false
+            switch outcome {
             case .bought:
                 AccessibilityNotification.Announcement(Self.bought).post()
                 add()
@@ -658,13 +667,36 @@ struct AddStationSheet: View {
         guard !added, !storeBusy else { return }
         storeBusy = true
         restoreNotFound = false
-        Task {
-            defer { storeBusy = false }
-            if !(await fullDial.restore()) {
+        storeWork = Task {
+            let found = await Self.untouched { await fullDial.restore() }
+            if Task.isCancelled { return }
+            storeBusy = false
+            if !found {
                 restoreNotFound = true
                 AccessibilityNotification.Announcement(Self.noPurchase).post()
             }
         }
+    }
+
+    /// "Try again" after the App Store did not answer. Still no answer: said aloud, as the
+    /// message does not change. Only here, so the sheet never brings it up by itself.
+    private func askAgain() {
+        storeWork?.cancel()
+        storeWork = Task {
+            await Self.untouched { await fullDial.askShop() }
+            if Task.isCancelled { return }
+            if fullDial.shop == .noAnswer {
+                AccessibilityNotification.Announcement(Self.storeNoAnswer).post()
+            }
+        }
+    }
+
+    /// Runs a store call in a task of its own, so cancelling the sheet's task never reaches
+    /// the full dial: a purchase goes on whether the sheet is open or shut.
+    private static func untouched<T: Sendable>(
+        _ call: @escaping @MainActor () async -> T
+    ) async -> T {
+        await Task { @MainActor in await call() }.value
     }
 
     private func say(_ note: BuyNote, _ text: String) {
