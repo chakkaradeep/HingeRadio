@@ -21,7 +21,6 @@ These block the upload itself.
 - [ ] The launch screen has the face's colour (`UILaunchScreen` with a `UIColorName`), so launch does not flash white before the cream face. Optional.
 - [ ] Archive the Release build for a device, validate it, and upload it (Xcode Organizer).
 - [ ] TestFlight test information is filled in: what to test, a feedback email, and the notes in `docs/app-review-notes.md` (testers need the KEXP link too, since the app ships with no stations).
-- [ ] In TestFlight, with a sandbox or test account on a real phone: buy, restore, a refund and Ask to Buy, each tried once. Until then, none of them has run against the real store (the tests use a local store file).
 - [ ] Internal testers first (no review). External testers need Beta App Review for the first build: contact details, review notes, and a privacy policy URL ready.
 
 ## 2. To check on a real phone during TestFlight
@@ -36,6 +35,7 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 - [ ] Battery over an hour of listening, locked and unlocked (Settings, Battery; Xcode Organizer's Energy pane once builds have run a few days).
 - [ ] The screen staying awake while the radio is on: decide whether that is wanted (review finding 2).
 - [ ] 120 frames a second on the wheels and the glides; haptics and the tick and click sounds.
+- [ ] The full dial, in TestFlight, with a sandbox or test account: buy, restore, a refund and Ask to Buy, each tried once. This needs the real bundle ID and the product in App Store Connect. Until then, none of them has run against the real store (the tests use a local store file).
 - [ ] Wi-Fi to mobile data and back, Low Data Mode, and no network at all.
 - [ ] An iPhone with no hinge, and an iPad running the iPhone app: App Review may use either.
 - [ ] VoiceOver, Reduce Motion, Switch Control, and the largest text sizes on the two sheets.
