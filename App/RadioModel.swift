@@ -30,6 +30,10 @@ import UIKit
     /// Whether the window is wider than tall; false until the first window size arrives.
     private(set) var landscape = false
 
+    /// Whether a hinge reading has ever arrived. A phone with no hinge never sends one (the system
+    /// gives hinge readings only where there is a hinge), so this stays false there.
+    private(set) var hasHinge = false
+
     @ObservationIgnored private var hingeAngle: Double?
     @ObservationIgnored private var hingeStatus: HingeStatus?
     @ObservationIgnored private let frames = FrameClock()
@@ -195,6 +199,7 @@ import UIKit
         guard !(angle?.isNaN ?? false) else { return }     // never store a not-a-number angle
         hingeAngle = angle
         hingeStatus = status
+        if angle != nil, !hasHinge { hasHinge = true }
         updatePose()
     }
 

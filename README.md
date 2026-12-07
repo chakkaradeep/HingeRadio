@@ -455,6 +455,12 @@ Then a way to quiet the static while searching:
 - 2026-12-05, later: the owner found one tappable lamp among three confusing, so the tappable MUTING lamp was replaced by the mute click, the first step of the volume wheel above OFF. The lamp is now a light only, with an amber band on the VOLUME scale and a double knock going in and one heavy knock coming out. The lamp's setting is no longer remembered. The note above is kept as it was seen then.
 - 2026-12-05, on the phone: in the mute step a station still played, quietly, and the owner found that did not feel like muting. They asked for it to mute all the time, for consistency, so the step now silences the station as well as the static and the whistle. The station keeps connecting, so it is heard at once on the way out of the step. The knocks have not been felt on the phone yet.
 
+## Phones with no hinge: clear of the Dynamic Island (2026-12-06)
+
+The owner put the app on an iPhone 17 Pro and asked for the Dynamic Island overlap to be fixed. The faces sit in a view that ignores the safe area, and inside such a view a `GeometryReader` reads the safe area as zero, so no face knew where the Island or the home indicator was. `RootView` now reads the safe area from an outer reader that keeps to it, and hands it to the faces (`faceInsets` in `App/Views/Face.swift`). Only a phone with no hinge gets it. A phone with no hinge never sends a hinge reading, so the faces keep to the safe area until a hinge reading arrives; on the iPhone Duo one does, and the faces keep zero insets, as they were laid out and checked on the phone. On the Duo's inner screen the window reports 82 pt at the top and 34 at the bottom; the faces did not use them before and do not now.
+
+Checked on an iPhone 17 Pro simulator (iOS 27.2), muted, with no stations. Upright, the badge and "HINGE RADIO" sit below the Island, and the "＋ Add a station" key and the tuning wheel end above the home indicator. On its side, with the Island on the left, the station line and the lamps start clear of it; turned the other way, the wheels stay clear of it. On the Hinge Radio Duo simulator the flex face is where it was, and a recording of the launch shows the badge at the same height from the first frame drawn, with no jump. Not yet seen on a real iPhone.
+
 
 ## What has not been verified
 
@@ -489,4 +495,4 @@ Then a way to quiet the static while searching:
 - A station whose stream moves stops working until the person pastes the new link; the app has no way to know.
 - The preset order is the order added, and there is no way to reorder it.
 - Starting Music from Control Center over the radio, then closing Control Center, makes the radio take the sound back.
-- On a phone with no hinge (not the intended device) the Dynamic Island covers part of the title when upright and the left edge of the station name when on its side.
+- On a phone with no hinge (not the intended device) the layout still leaves the clear band where the Duo's fold would be, across the middle of the screen upright and down the middle on its side.

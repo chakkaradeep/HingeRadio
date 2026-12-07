@@ -28,6 +28,13 @@ enum Face {
     static let foldClearance: CGFloat = 14
 }
 
+extension EnvironmentValues {
+    /// The safe area the faces keep to, set by `RootView`: the screen's own on a phone with no
+    /// hinge, zero on the iPhone Duo. The faces sit in a view that ignores the safe area, where a
+    /// `GeometryReader` always reads zero, so they take it from here.
+    @Entry var faceInsets = EdgeInsets()
+}
+
 extension Text {
     /// The plate's printed lettering: bold capitals, spaced out.
     func printed(size: CGFloat) -> some View {

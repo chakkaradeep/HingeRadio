@@ -23,6 +23,8 @@ struct StandbyView: View {
     var folded = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The safe area to keep to (`RootView`); a reader here would read zero.
+    @Environment(\.faceInsets) private var faceInsets
 
     /// The width the frequency has, beside the wheels.
     @State private var frequencySlot: CGFloat = 0
@@ -30,7 +32,7 @@ struct StandbyView: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let insets = proxy.safeAreaInsets
+            let insets = faceInsets
             let metrics = Metrics(short: min(size.width, size.height))
             let margin = metrics.margin
             // The wheels' em, as flex works it out from the inner screen's width: the same

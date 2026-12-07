@@ -12,10 +12,13 @@ struct FlatView: View {
     /// Opens the Add sheet, from the preset row's "＋".
     let add: () -> Void
 
+    /// The safe area to keep to (`RootView`); a reader here would read zero.
+    @Environment(\.faceInsets) private var faceInsets
+
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let insets = proxy.safeAreaInsets
+            let insets = faceInsets
             let em = Face.em(forWidth: min(size.width, size.height))
             if size.width > size.height {
                 onItsSide(size: size, insets: insets, em: em)

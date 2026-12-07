@@ -19,51 +19,56 @@ struct RootView: View {
     private static let sheetExtra: CGFloat = 8
 
     var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            let insets = proxy.safeAreaInsets
-            Group {
-                switch model.radio.pose {
-                case .flat:
-                    FlatView(model: model, about: { aboutShown = true }, add: { addShown = true })
-                case .shut where model.screen == .inner:
-                    // Nearly closed with the inner screen still lit: the standby face on the
-                    // half or panel clear of the fold.
-                    if model.landscape {
-                        panels(size: size, insets: insets) {
-                            StandbyView(model: model, twoPanels: false)
-                        } right: {
-                            Spacer(minLength: 0)
+        // The outer reader keeps to the safe area, so it can say where the safe area is; the inner
+        // one ignores it, so the faces get the whole screen, and inside it the safe area reads zero.
+        GeometryReader { safe in
+            GeometryReader { proxy in
+                let size = proxy.size
+                let insets = faceInsets(safe: safe.safeAreaInsets)
+                Group {
+                    switch model.radio.pose {
+                    case .flat:
+                        FlatView(model: model, about: { aboutShown = true }, add: { addShown = true })
+                    case .shut where model.screen == .inner:
+                        // Nearly closed with the inner screen still lit: the standby face on the
+                        // half or panel clear of the fold.
+                        if model.landscape {
+                            panels(size: size, insets: insets) {
+                                StandbyView(model: model, twoPanels: false)
+                            } right: {
+                                Spacer(minLength: 0)
+                            }
+                        } else {
+                            halves(size: size, insets: insets) {
+                                StandbyView(model: model, twoPanels: false)
+                            } bottom: {
+                                Spacer(minLength: 0)
+                            }
                         }
-                    } else {
+                    case .book:
+                        StandbyView(model: model, twoPanels: true)
+                    case .tent:
+                        StandbyView(model: model, twoPanels: false)
+                    case .shut:
+                        // Folded shut, on the outer screen: the only face where a tap on the name
+                        // changes station.
+                        StandbyView(model: model, twoPanels: false, folded: true)
+                    case .flex:
+                        let em = Face.em(forWidth: size.width)
                         halves(size: size, insets: insets) {
-                            StandbyView(model: model, twoPanels: false)
+                            DialView(model: model, em: em) { aboutShown = true }
                         } bottom: {
-                            Spacer(minLength: 0)
+                            PlateView(model: model, em: em) { addShown = true }
                         }
-                    }
-                case .book:
-                    StandbyView(model: model, twoPanels: true)
-                case .tent:
-                    StandbyView(model: model, twoPanels: false)
-                case .shut:
-                    // Folded shut, on the outer screen: the only face where a tap on the name
-                    // changes station.
-                    StandbyView(model: model, twoPanels: false, folded: true)
-                case .flex:
-                    let em = Face.em(forWidth: size.width)
-                    halves(size: size, insets: insets) {
-                        DialView(model: model, em: em) { aboutShown = true }
-                    } bottom: {
-                        PlateView(model: model, em: em) { addShown = true }
                     }
                 }
+                .environment(\.faceInsets, insets)
             }
-        }
-        .ignoresSafeArea()
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
-            windowHeight = size.height
-            model.window(width: size.width, height: size.height)
+            .ignoresSafeArea()
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                windowHeight = size.height
+                model.window(width: size.width, height: size.height)
+            }
         }
         .background(Face.face)
         .preferredColorScheme(.light)
@@ -90,6 +95,14 @@ struct RootView: View {
         .onChange(of: model.radio.isLive, initial: true) { _, live in
             UIApplication.shared.isIdleTimerDisabled = live
         }
+    }
+
+    /// The safe area the faces keep to. On a phone with no hinge it is the real one, so nothing
+    /// sits under the Dynamic Island or the home indicator. Once a hinge reading arrives (the
+    /// iPhone Duo) it is zero: the Duo's faces were laid out and checked on the phone that way,
+    /// and the outer screen keeps clear of its camera by its own margins (`StandbyView`).
+    private func faceInsets(safe: EdgeInsets) -> EdgeInsets {
+        model.hasHinge ? EdgeInsets() : safe
     }
 
     /// The inner screen's layout: one view on the half above the fold and one on the half below.
