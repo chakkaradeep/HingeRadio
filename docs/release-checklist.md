@@ -54,7 +54,7 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 - [ ] A privacy policy page, at a public URL (required for every app). What it has to say: no account, no analytics, no tracking, no data collected by us. The app's only network calls are to the stream link the person pasted (that station's server sees their IP address, as any player's would), to the FCC's public list with one call sign, to the App Store, at every launch to ask whether the full dial is owned and for its price, and when the person buys or restores it (Apple handles the payment; the app has no account or sign-in of its own), and to Radio Browser's "Stations near me" page if they open it. That page is Radio Browser's, shown in Safari inside the app: if the person taps its "Use my location" button and allows it, Safari gives the page their location and the page sends Radio Browser a position rounded to about 1 km. The app never sees it. The station list, the dial position and one yes or no (whether the full dial is owned) stay on the phone, and go into the phone's own backup.
 - [ ] Terms of use. Apple's standard licence applies unless a custom one is given. Decide whether to write a short one: the person is responsible for the streams they add; station names belong to their broadcasters; KW-101 is not affiliated with them. The Add sheet already carries a short notice of the first point; it is not a substitute for terms.
 - [ ] The station directory site, if it ships with the release (`docs/superpowers/plans/2026-12-05-station-directory-site.md`).
-- [ ] The privacy policy and the terms can be reached from inside the app (the About card).
+- [ ] The privacy policy and the terms can be reached from inside the app (the About card). Its link rows are hidden until their addresses are set in `App/AppInfo.swift` (`supportURL`, `privacyURL`, `termsURL`, and `appStoreID` for Rate): set them, and check each row shows and opens its page.
 
 ### App Store Connect: privacy and legal
 
@@ -86,8 +86,9 @@ None of these can be seen on the simulator. The README's "not yet seen on a phon
 
 - [ ] Every open finding in the TestFlight review is fixed or decided against.
 - [ ] Section 2 is ticked off on a real iPhone Duo.
-- [ ] The 258 RadioCore tests and the 15 `KW101Tests` pass, and the Release build has no warnings.
+- [ ] The 258 RadioCore tests and the 22 `KW101Tests` pass, and the Release build has no warnings.
 - [ ] The README's screenshots and the About card match what ships.
+- [ ] The About card, from "About KW-101" at the bottom of the Add sheet and from a long press on the badge: buy the full dial on it (the payment sheet comes up and goes down, the card is still there, and the entry turns to "Yours. This radio holds 20 stations.").
 
 ### After release
 
