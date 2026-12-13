@@ -8,6 +8,8 @@ enum Face {
     static let ink = Color(hex: 0x161616)
     static let muted = Color(hex: 0x6A675F)
     static let needle = Color(hex: 0xFF5B1F)
+    /// The needle's orange, darkened to read as text: 5.3:1 against `face`.
+    static let needleInk = Color(hex: 0xB33A0A)
     /// The power lamp, lit: a signal red, 4.4:1 against `face`.
     static let lampRed = Color(hex: 0xD7261E)
     /// The tuned lamp, lit: a signal green, 3.6:1 against `face`.
