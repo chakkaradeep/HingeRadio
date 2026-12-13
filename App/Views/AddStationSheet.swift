@@ -8,8 +8,9 @@ import SwiftUI
 /// card is.
 struct AddStationSheet: View {
     let model: RadioModel
-    /// Whether the full dial is owned, and the store's offer of it. Offered here only, where Add
-    /// would be, and never brought up by the sheet itself.
+    /// Whether the full dial is owned, and the store's offer of it. Offered here where Add would
+    /// be, and on the About card (opened from the bottom of this sheet); never brought up by the
+    /// sheet itself.
     let fullDial: FullDial
 
     @Environment(\.dismiss) private var dismiss
@@ -40,6 +41,7 @@ struct AddStationSheet: View {
     /// from the App Store. One at a time; a new restore clears it.
     @State private var restoreNote: String?
     @State private var directoryShown = false
+    @State private var aboutShown = false
     /// True once a station has gone on the dial: the sheet is closing, and Add does nothing more.
     @State private var added = false
     /// The check or lookup in flight; a new one cancels it.
@@ -112,6 +114,7 @@ struct AddStationSheet: View {
                     Spacer(minLength: 12)
                     directoryNote
                     directoryButton
+                    aboutButton
                     responsibilityNote
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,6 +152,10 @@ struct AddStationSheet: View {
         .sheet(isPresented: $directoryShown) {
             SafariView(url: DirectoryLink.url)
                 .ignoresSafeArea()
+        }
+        .sheet(isPresented: $aboutShown) {
+            AboutCard(fullDial: fullDial, hasHinge: model.hasHinge)
+                .presentationDetents([.large])
         }
         .onDisappear {
             work?.cancel()
@@ -407,6 +414,34 @@ struct AddStationSheet: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens a website")
+    }
+
+    // MARK: - About
+
+    /// The way to the About card from here, in every state of the sheet, so the full dial can be
+    /// had before the radio is full.
+    private var aboutButton: some View {
+        Button { aboutShown = true } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("About KW-101")
+                        .font(.body.weight(.semibold))
+                    Text("The full dial, and who makes the radio")
+                        .font(.subheadline)
+                        .foregroundStyle(Face.muted)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.body.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 12)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens About KW-101")
     }
 
     // MARK: - Notices
