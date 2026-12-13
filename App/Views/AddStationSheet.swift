@@ -94,10 +94,6 @@ struct AddStationSheet: View {
     private static let fccNoAnswer = "The FCC's list didn't answer. Try again."
     private static let aboutDirectory = "You can always paste a link yourself. If you would rather browse, Radio Browser is a community-run directory of stations. It is separate from KW-101, which does not run it or choose what it lists. If you let it use your location, that goes to Radio Browser, not to KW-101."
     private static let fullDialNote = "Your radio holds \(StationList.freeLimit) stations. Get the full dial and add more."
-    private static let fullDialTerms = "The full dial holds \(StationList.limit) stations. One payment, no subscription."
-    private static let familySharing = " Shared with your family through Family Sharing."
-    private static let waitingForApproval = "Waiting for approval. The dial opens up when the purchase is approved."
-    private static let notThrough = "The purchase did not go through. Try again."
     private static let full = "Your radio is full. Remove a station first."
     private static let responsibility = "KW-101 does not own, host or license any stream. You are solely responsible for the links you add and for your right to play them."
 
@@ -349,7 +345,7 @@ struct AddStationSheet: View {
     private func offer(_ station: Station) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Your radio holds \(StationList.freeLimit) stations. To add \(station.name):")
-            buyButton
+            FullDialBuyButton(fullDial: fullDial, waiting: buyNote == .waiting, action: buy)
             // Each message sits by the control it is about; under the paid button, one at a time.
             if fullDial.shop == .noAnswer {
                 message(FullDial.storeNoAnswer)
@@ -361,8 +357,8 @@ struct AddStationSheet: View {
                 .buttonStyle(.plain)
             } else if let buyNote {
                 switch buyNote {
-                case .waiting: message(Self.waitingForApproval, in: Face.ink)   // not a failure
-                case .failed: message(Self.notThrough)
+                case .waiting: message(FullDial.waitingForApproval, in: Face.ink)   // not a failure
+                case .failed: message(FullDial.notThrough)
                 }
             }
             if let last = model.stations.last {
@@ -380,32 +376,11 @@ struct AddStationSheet: View {
                 .accessibilityLabel("Replace \(last.callSign), the last station")
             }
             if let addNote { message(addNote) }
-            aside(fullDial.familyShared ? Self.fullDialTerms + Self.familySharing : Self.fullDialTerms)
+            aside(fullDial.familyShared ? FullDial.terms + FullDial.familySharing : FullDial.terms)
             Button(action: restore) { linkText("Restore a purchase") }
                 .buttonStyle(.plain)
             if let restoreNote { message(restoreNote) }
         }
-    }
-
-    /// The ink capsule of Add, with the store's own price; off, with no price, until the store
-    /// has answered; off, with its price, while a purchase waits for approval; spinning while a
-    /// purchase is under way.
-    private var buyButton: some View {
-        let ready = fullDial.shop == .ready && buyNote != .waiting
-        let price = fullDial.price.map { " · \($0)" } ?? ""
-        return Button(action: buy) {
-            ZStack {
-                Text("Get the full dial" + price).opacity(fullDial.buying ? 0 : 1)
-                if fullDial.buying { ProgressView().tint(Face.face) }
-            }
-            .font(.body.weight(.bold))
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .foregroundStyle(Face.face)
-            .background(ready ? Face.ink : Face.muted, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .disabled(!ready || fullDial.buying)
-        .accessibilityLabel("Get the full dial" + price)
     }
 
     // MARK: - The directory
@@ -652,8 +627,8 @@ struct AddStationSheet: View {
             case .bought:
                 AccessibilityNotification.Announcement(FullDial.bought).post()
                 add()
-            case .waiting: say(.waiting, Self.waitingForApproval)
-            case .failed: say(.failed, Self.notThrough)
+            case .waiting: say(.waiting, FullDial.waitingForApproval)
+            case .failed: say(.failed, FullDial.notThrough)
             case .cancelled: break
             }
         }

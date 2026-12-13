@@ -19,6 +19,10 @@ import StoreKit
     static let noPurchase = "No purchase found for this Apple Account."
     static let storeNoAnswer = "The App Store did not answer."
     static let bought = "The full dial is yours. Room for \(StationList.limit) stations."
+    static let waitingForApproval = "Waiting for approval. The dial opens up when the purchase is approved."
+    static let notThrough = "The purchase did not go through. Try again."
+    static let terms = "The full dial holds \(StationList.limit) stations. One payment, no subscription."
+    static let familySharing = " Shared with your family through Family Sharing."
 
     private(set) var owned: Bool
     /// `.asking` until the product has been asked for.
