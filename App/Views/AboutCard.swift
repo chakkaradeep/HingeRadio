@@ -115,7 +115,7 @@ struct AboutCard: View {
                 Text(AppInfo.name).font(.title2.weight(.bold))
                 Text("Version \(AppInfo.versionLine)")
                     .font(.subheadline)
-                    .foregroundStyle(Face.muted)
+                    .foregroundStyle(Face.ink.opacity(0.75))
             }
             Spacer(minLength: 0)
         }
@@ -132,12 +132,14 @@ struct AboutCard: View {
                 .font(.footnote.weight(.bold))
                 .tracking(1.4)
                 .foregroundStyle(Face.needleInk)
-                .accessibilityHidden(true)
-            ForEach(Self.studio, id: \.self) { paragraph in
-                Text(paragraph).foregroundStyle(Face.muted)
+                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Self.studio, id: \.self) { paragraph in
+                    Text(paragraph).foregroundStyle(Face.muted)
+                }
             }
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
     }
 
     /// One row for each address the app has, drawn as the Add sheet's "Need help finding a
@@ -165,12 +167,13 @@ struct AboutCard: View {
         }
     }
 
-    private func label(_ text: String) -> some View {
+    private func label(_ text: String, header: Bool = false) -> some View {
         Text(text.uppercased())
             .font(.footnote.weight(.bold))
             .tracking(1.4)
             .foregroundStyle(Face.muted)
-            .accessibilityHidden(true)
+            .accessibilityHidden(!header)
+            .accessibilityAddTraits(header ? .isHeader : [])
     }
 
     private func note(_ text: String, in colour: Color = Face.lampRed) -> some View {
@@ -191,7 +194,7 @@ struct AboutCard: View {
     /// What the full dial is, with the way to buy it and to restore it.
     private var fullDialEntry: some View {
         VStack(alignment: .leading, spacing: 8) {
-            label("The full dial")
+            label("The full dial", header: true)
             if fullDial.owned {
                 Text("Yours. This radio holds \(StationList.limit) stations.")
                     .accessibilityLabel("The full dial. Yours. This radio holds \(StationList.limit) stations.")

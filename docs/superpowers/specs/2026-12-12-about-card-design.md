@@ -109,7 +109,7 @@ leaves flex and flat, with the Add sheet.
 ## Approaches
 
 1. **Rebuild the card in place, with its own buy button in the Add sheet's look** (chosen, the
-   writer's call). The words the two share (waiting, failed, the terms, Family Sharing) move to
+   writer's call). The words the two share (waiting, failed, Family Sharing; the terms stay with the Add sheet) move to
    `FullDial` so both read one copy; the Add sheet changes only to read them from there.
 2. **One shared offer view for the Add sheet and the card.** The same look by construction, but
    the Add sheet's buy is tied to adding the station in hand (it adds after the purchase, and
