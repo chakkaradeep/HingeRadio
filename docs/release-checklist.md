@@ -21,8 +21,9 @@ These block the upload itself.
 - [x] The launch screen has the face's colour (`UILaunchScreen` with `UIColorName` `LaunchBackground`, #F3F1EA), so launch does not flash white before the cream face (2026-12-12).
 - [ ] The full dial, run once from Xcode (its scheme carries the store file) and seen on screen: buy (the payment sheet comes up and goes down, the Add sheet is still there, and the station is added); Ask to Buy, approved and declined; a refund from Xcode's transaction manager; and restore. None of this has been seen on screen yet.
 - [x] Archive the Release build for a device, export it for App Store Connect and upload it: 1.0 (1), uploaded 2026-12-12 to the app record "KW-101 Radio" (Apple ID 6846634714), signed with Apple Distribution and the profile "iOS Team Store Provisioning Profile: com.axaily.kw101". The next upload needs `CURRENT_PROJECT_VERSION` raised to 2.
-- [ ] TestFlight test information is filled in: what to test, a feedback email, and the notes in `docs/app-review-notes.md` (testers need the KEXP link too, since the app ships with no stations).
-- [ ] Internal testers first (no review): the group "Internal" has the account holder as its tester and 1.0 (1) Ready to Test; it takes builds uploaded from Xcode automatically (2026-12-12). External testers need Beta App Review for the first build: contact details, review notes, and a privacy policy URL ready.
+- [x] TestFlight test information is filled in from `docs/testflight-test-info.md`: the beta app description, feedback email support@axaily.com, the review contact, short review notes (the full `docs/app-review-notes.md` is over the 4000-byte limit), no sign-in, and What to Test for 1.0 (1) with the KEXP link (2026-12-12). No privacy policy URL was needed to submit.
+- [ ] Internal testers first (no review): the group "Internal" has the account holder as its tester and 1.0 (1) Ready to Test; it takes builds uploaded from Xcode automatically (2026-12-12).
+- [ ] External testers: the group "Public", open to anyone with no tester limit, public link https://testflight.apple.com/join/UbhbDBAZ. 1.0 (1) was submitted for Beta App Review on 2026-12-12; the link lets nobody join until it is approved. Later builds of the same version usually skip the review.
 
 ## 2. To check on a real phone during TestFlight
 
