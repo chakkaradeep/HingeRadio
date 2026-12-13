@@ -2,6 +2,33 @@
 
 KW-101 is a small SwiftUI app for the iPhone Duo, a folding iPhone. It is an FM radio with a dial. It ships with no stations: you paste a stream link from a station's own website, the app checks that it plays and looks the station up in the FCC's list of licensed stations, and the station lands on the dial at its real frequency and in a row of presets. A station the FCC does not list (an internet station) goes on the dial too, under the name you give it, at a free spot. The lower half of the inner screen is drawn like a 1960s pocket radio: a speaker grille, the preset row, and two thumbwheels on the right edge, one for volume and power and one for tuning. The hinge does not tune. It only tells the app how the phone is folded, and the app shows a different face for each way of folding. It is a prototype, and the owner means to ship it on the App Store. It is not on the App Store yet.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/duo-half-open.png" alt="KW-101 on an iPhone Duo held half open, playing KEXP at 90.3: the dial on the upper half, the speaker grille, preset row and two thumbwheels on the lower half"></td>
+    <td width="33%"><img src="docs/screenshots/duo-flat.png" alt="KW-101 on an iPhone Duo laid open flat: a tall dial down the left side with KEXP and a second station marked, the station name, frequency and wheels on the right"></td>
+    <td width="33%"><img src="docs/screenshots/iphone.png" alt="KW-101 on an iPhone without a hinge, showing the whole radio at once, playing KEXP"></td>
+  </tr>
+  <tr>
+    <td>Half open on the iPhone Duo: the dial above the fold, the speaker and thumbwheels below.</td>
+    <td>Laid open flat: the tall dial, with each station's name beside its dot.</td>
+    <td>On an iPhone with no hinge, the whole radio at once.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/duo-add-station.png" alt="The Add a station sheet with KEXP's stream link checked: Plays, AAC 162 kbps, and On the dial, KEXP 90.3 MHz Seattle, above an Add button"></td>
+    <td><img src="docs/screenshots/duo-about.png" alt="The About card: the KW-101 icon and version, a short description, the full dial offer at 2.99 dollars, and Built by Axaily"></td>
+    <td><img src="docs/screenshots/duo-shut.png" alt="The iPhone Duo folded shut: the outer screen shows KEXP, Seattle, 90.3 MHz and the two wheels"></td>
+  </tr>
+  <tr>
+    <td>Adding a station: paste a stream link, and a licensed station is found at its real frequency.</td>
+    <td>About KW-101, opened from the Add sheet, with the full dial to buy.</td>
+    <td>Folded shut, the outer screen keeps playing, with the wheels to tune and switch off.</td>
+  </tr>
+</table>
+
+Taken on the simulator on 2026-12-12 from 1.0 (1), with two sample stations (KEXP and Radiomast's test stream). The About card's price is pinned with the debug launch argument, since the product is not live in App Store Connect yet. The `docs/check/` captures named through this README are the working record of each change.
+
 ## A reference app
 
 KW-101 is published as a reference for building on the iPhone Duo's hinge with SwiftUI. Places worth reading:
