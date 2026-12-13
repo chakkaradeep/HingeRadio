@@ -11,7 +11,7 @@ These block the upload itself.
 - [ ] Apple Developer Program membership is active, and the team ID is known.
 - [x] A real bundle ID replaces `com.example.KW101`: `com.axaily.kw101` (tests `com.axaily.kw101.tests`), in `project.yml` and the README's `simctl launch` lines (2026-12-12). It cannot be changed after the first upload.
 - [x] Signing: automatic, from `Config/Signing.xcconfig`, which reads the team from the git-ignored `Config/Signing.local.xcconfig`, so the public repository carries no team (2026-12-12).
-- [ ] The app record exists in App Store Connect (name, primary language, bundle ID, SKU). Check that the name "KW-101 Radio" is free on the store.
+- [x] The app record exists in App Store Connect: "KW-101 Radio", English (U.S.), `com.axaily.kw101`, SKU `kw101`, Apple ID 6846634714 (2026-12-12).
 - [ ] The Paid Apps agreement is accepted, and the tax and bank details are filled in. Without them the full dial cannot be sold, or tried in TestFlight.
 - [ ] The product exists in App Store Connect: ID `kw101.fulldial`, non-consumable, $2.99, display name "The Full Dial", description "Room for 20 stations on your radio." It needs the real bundle ID.
 - [ ] Family Sharing is switched on for that product. It cannot be switched off again once it is on.
@@ -20,7 +20,7 @@ These block the upload itself.
 - [x] `CFBundleDisplayName` is "KW-101" (2026-12-06).
 - [x] The launch screen has the face's colour (`UILaunchScreen` with `UIColorName` `LaunchBackground`, #F3F1EA), so launch does not flash white before the cream face (2026-12-12).
 - [ ] The full dial, run once from Xcode (its scheme carries the store file) and seen on screen: buy (the payment sheet comes up and goes down, the Add sheet is still there, and the station is added); Ask to Buy, approved and declined; a refund from Xcode's transaction manager; and restore. None of this has been seen on screen yet.
-- [ ] Archive the Release build for a device, validate it, and upload it. Archived on 2026-12-12 (1.0 (1), no compiler warnings, 1.3 MB, the debug launch arguments not in the binary). The export for App Store Connect (`Config/ExportOptions.plist`) needs Xcode signed in to the team's account, which registers `com.axaily.kw101` and makes its App Store profile; then the app record, then the upload.
+- [x] Archive the Release build for a device, export it for App Store Connect and upload it: 1.0 (1), uploaded 2026-12-12 to the app record "KW-101 Radio" (Apple ID 6846634714), signed with Apple Distribution and the profile "iOS Team Store Provisioning Profile: com.axaily.kw101". The next upload needs `CURRENT_PROJECT_VERSION` raised to 2.
 - [ ] TestFlight test information is filled in: what to test, a feedback email, and the notes in `docs/app-review-notes.md` (testers need the KEXP link too, since the app ships with no stations).
 - [ ] Internal testers first (no review). External testers need Beta App Review for the first build: contact details, review notes, and a privacy policy URL ready.
 
