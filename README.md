@@ -6,9 +6,9 @@ KW-101 is a small SwiftUI app for the iPhone Duo, a folding iPhone. It is an FM 
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/duo-half-open.png" alt="KW-101 on an iPhone Duo held half open, playing KEXP at 90.3: the dial on the upper half, the speaker grille, preset row and two thumbwheels on the lower half"></td>
-    <td width="33%"><img src="docs/screenshots/duo-flat.png" alt="KW-101 on an iPhone Duo laid open flat: a tall dial down the left side with KEXP and a second station marked, the station name, frequency and wheels on the right"></td>
-    <td width="33%"><img src="docs/screenshots/iphone.png" alt="KW-101 on an iPhone without a hinge, showing the whole radio at once, playing KEXP"></td>
+    <td width="33%"><img src="docs/screenshots/duo-half-open.png" alt="KW-101 on an iPhone Duo held half open, playing a station named Classical at 95.5: the dial on the upper half, the speaker grille, preset row and two thumbwheels on the lower half"></td>
+    <td width="33%"><img src="docs/screenshots/duo-flat.png" alt="KW-101 on an iPhone Duo laid open flat: a tall dial down the left side with Jazz, Classical and Talk marked, the station name, frequency and wheels on the right"></td>
+    <td width="33%"><img src="docs/screenshots/iphone.png" alt="KW-101 on an iPhone without a hinge, showing the whole radio at once, playing a station named Jazz at 89.7"></td>
   </tr>
   <tr>
     <td>Half open on the iPhone Duo: the dial above the fold, the speaker and thumbwheels below.</td>
@@ -16,18 +16,18 @@ KW-101 is a small SwiftUI app for the iPhone Duo, a folding iPhone. It is an FM 
     <td>On an iPhone with no hinge, the whole radio at once.</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/duo-add-station.png" alt="The Add a station sheet with KEXP's stream link checked: Plays, AAC 162 kbps, and On the dial, KEXP 90.3 MHz Seattle, above an Add button"></td>
+    <td><img src="docs/screenshots/duo-add-station.png" alt="The Add a station sheet with a stream link checked: Plays, MP3 128 kbps, and On the dial, Classical 95.5 MHz Internet radio, above an Add button"></td>
     <td><img src="docs/screenshots/duo-about.png" alt="The About card: the KW-101 icon and version, a short description, the full dial offer at 2.99 dollars, and Built by Axaily"></td>
-    <td><img src="docs/screenshots/duo-shut.png" alt="The iPhone Duo folded shut: the outer screen shows KEXP, Seattle, 90.3 MHz and the two wheels"></td>
+    <td><img src="docs/screenshots/duo-shut.png" alt="The iPhone Duo folded shut: the outer screen shows Classical, Internet radio, 95.5 MHz and the two wheels"></td>
   </tr>
   <tr>
-    <td>Adding a station: paste a stream link, and a licensed station is found at its real frequency.</td>
+    <td>Adding a station: paste a stream link and the sheet checks that it plays. One the FCC does not list goes on at a free spot, under the name you give it.</td>
     <td>About KW-101, opened from the Add sheet, with the full dial to buy.</td>
     <td>Folded shut, the outer screen keeps playing, with the wheels to tune and switch off.</td>
   </tr>
 </table>
 
-Taken on the simulator on 2026-12-12 from 1.0 (1), with two sample stations (KEXP and Radiomast's test stream). The About card's price is pinned with the debug launch argument, since the product is not live in App Store Connect yet. The `docs/check/` captures named through this README are the working record of each change.
+Taken on the simulator on 2026-12-12 from 1.0 (1), with three made-up internet stations (Jazz, Talk and Classical, all on the same public test stream), so that no broadcaster's name or call sign shows. The About card's price is pinned with the debug launch argument, since the product is not live in App Store Connect yet. The `docs/check/` captures named through this README are the working record of each change.
 
 ## A reference app
 
