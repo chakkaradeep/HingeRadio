@@ -1,6 +1,6 @@
 name: KW101
 options:
-  bundleIdPrefix: com.example
+  bundleIdPrefix: com.axaily
   deploymentTarget:
     iOS: "27.1"
 packages:
@@ -17,9 +17,17 @@ targets:
       testTargets:
         - KW101Tests
       storeKitConfiguration: StoreKit/KW101.storekit
+    # Signing stays out of this public repository: Config/Signing.xcconfig takes the team from a
+    # git-ignored Config/Signing.local.xcconfig when it is there (see the README).
+    configFiles:
+      Debug: Config/Signing.xcconfig
+      Release: Config/Signing.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.KW101
+        PRODUCT_BUNDLE_IDENTIFIER: com.axaily.kw101
+        # The version the store shows, and the build number, which goes up on every upload.
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -28,7 +36,13 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: KW-101
-        UILaunchScreen: {}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # The app uses only the system's HTTPS: exempt, so builds do not wait on "Missing Compliance".
+        ITSAppUsesNonExemptEncryption: false
+        # The face's cream, so launch does not flash the system background first.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         # Lets the wheels, the needle and the glides draw at 120 frames a second on ProMotion.
         CADisableMinimumFrameDurationOnPhone: true
         # Switched on, the radio plays on with the phone locked or another app in front.
@@ -50,6 +64,6 @@ targets:
       - target: KW101
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.KW101Tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.axaily.kw101.tests
         SWIFT_VERSION: "6"
         GENERATE_INFOPLIST_FILE: YES

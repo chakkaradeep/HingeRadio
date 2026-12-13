@@ -45,8 +45,20 @@ To launch it, either open `KW101.xcodeproj` in Xcode, choose that simulator and 
 ```
 xcrun simctl boot <id>          # skip if it is already running
 xcrun simctl install <id> build/DerivedData/Build/Products/Debug-iphonesimulator/KW101.app
-xcrun simctl launch <id> com.example.KW101
+xcrun simctl launch <id> com.axaily.kw101
 ```
+
+To build for a phone, or to archive for TestFlight, the project needs your team. It is not kept in this repository: put it in `Config/Signing.local.xcconfig`, which git ignores, as `DEVELOPMENT_TEAM = <your team ID>`. `Config/Signing.xcconfig` reads it when it is there; without it the project still builds for the simulator and runs the tests. The bundle id is `com.axaily.kw101`, the version and build number are `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml` (the build number goes up on every upload), and `Config/ExportOptions.plist` exports an archive for App Store Connect:
+
+```
+xcodebuild archive -project KW101.xcodeproj -scheme KW101 -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData \
+  -archivePath build/KW101.xcarchive
+xcodebuild -exportArchive -archivePath build/KW101.xcarchive -exportPath build/export \
+  -exportOptionsPlist Config/ExportOptions.plist -allowProvisioningUpdates
+```
+
+The export needs Xcode signed in to the team's Apple account (Xcode, Settings, Accounts).
 
 
 ## How to use it
@@ -234,7 +246,7 @@ On the simulator, for about 1.3 seconds after a jump from closed, the app briefl
 Launch with the argument `-KW101Muted YES` and the app plays nothing, ticks and clicks included: stations still connect, and the lamps, text, log lines and the taps you feel behave the same. In Xcode, add it under the scheme's Run, Arguments. From the command line:
 
 ```
-xcrun simctl launch <id> com.example.KW101 -KW101Muted YES
+xcrun simctl launch <id> com.axaily.kw101 -KW101Muted YES
 ```
 
 
@@ -297,7 +309,7 @@ xcodebuild test -project KW101.xcodeproj -scheme KW101 \
 Debug builds only (not in a Release build): `-KW101FullDialPin owned` or `-KW101FullDialPin free` fixes the answer, and the store is never asked. With `free`, `-KW101FullDialPrice '$2.99'` makes the offer ready with that price and a buy that succeeds for that run only; `free` with no price is the store not answering.
 
 ```
-xcrun simctl launch <id> com.example.KW101 -KW101Muted YES -KW101FullDialPin free -KW101FullDialPrice '$2.99'
+xcrun simctl launch <id> com.axaily.kw101 -KW101Muted YES -KW101FullDialPin free -KW101FullDialPrice '$2.99'
 ```
 
 

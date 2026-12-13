@@ -1,0 +1,8 @@
+// Signing for KW-101. The team is not kept in this public repository: put it in
+// Config/Signing.local.xcconfig (git-ignored), for example:
+//
+//   DEVELOPMENT_TEAM = ABCDE12345
+//
+// Without that file the project still builds for the simulator and runs the tests.
+CODE_SIGN_STYLE = Automatic
+#include? "Signing.local.xcconfig"
