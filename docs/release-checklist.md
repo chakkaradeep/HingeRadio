@@ -22,7 +22,7 @@ These block the upload itself.
 - [ ] The full dial, run once from Xcode (its scheme carries the store file) and seen on screen: buy (the payment sheet comes up and goes down, the Add sheet is still there, and the station is added); Ask to Buy, approved and declined; a refund from Xcode's transaction manager; and restore. None of this has been seen on screen yet.
 - [x] Archive the Release build for a device, export it for App Store Connect and upload it: 1.0 (1), uploaded 2026-12-12 to the app record "KW-101 Radio" (Apple ID 6846634714), signed with Apple Distribution and the profile "iOS Team Store Provisioning Profile: com.axaily.kw101". The next upload needs `CURRENT_PROJECT_VERSION` raised to 2.
 - [ ] TestFlight test information is filled in: what to test, a feedback email, and the notes in `docs/app-review-notes.md` (testers need the KEXP link too, since the app ships with no stations).
-- [ ] Internal testers first (no review). External testers need Beta App Review for the first build: contact details, review notes, and a privacy policy URL ready.
+- [ ] Internal testers first (no review): the group "Internal" has the account holder as its tester and 1.0 (1) Ready to Test; it takes builds uploaded from Xcode automatically (2026-12-12). External testers need Beta App Review for the first build: contact details, review notes, and a privacy policy URL ready.
 
 ## 2. To check on a real phone during TestFlight
 
