@@ -180,7 +180,7 @@ The card has these parts, top to bottom, in the face's colours and in text style
 
 The text follows the text-size setting. Opened from the badge it sits on the lower half, clear of the fold, and scrolls. Opened from Add it is full height. Either way it goes away by itself when the phone leaves flex and flat, with the Add sheet. To VoiceOver the badge reads "KW-101 radio", with an "About the dial" action.
 
-The top half is the dial: the badge, the word RADIO printed beside it, the needle, a row of dots for the stations (dots only on the half-open dial; the fully open tall dial keeps its names and tape), then the station window, in two rows: the station name with its frequency beside it, then the line under the name with three small lamps beside it, each with its name printed beside it:
+The top half is the dial: the badge, the word RADIO printed beside it, the needle, a row of dots for the stations (dots only on the half-open dial; the fully open tall dial keeps its names and tape), then the station window, in two rows: the station name with its frequency beside it, then the line under the name with three small lamps beside it, each with its name printed beside it. Where the widest line the dial can show would not fit beside the lamps, as on an iPhone, the lamps go on a line of their own under the frequency, so the line is never cut short (see "The line under the name on an iPhone"):
 
 - POWER is red while the radio is on and unlit when it is off.
 - TUNED is green while a station plays, glows dimly green while one tunes in, and is unlit off a station.
@@ -621,6 +621,14 @@ Seen on the "Hinge Radio Duo" simulator (iOS 27.1) with the debug launch argumen
 Also fixed in this pass: the About card could open as a thin sliver on a fresh launch with the radio off, because its height was read only inside the sheet's closure. `main` had the same fault (commit 6303631).
 
 Not verified: see the full dial's lines under "What has not been verified".
+
+## The line under the name on an iPhone (2026-12-12)
+
+On an iPhone the line under the name was cut short beside the lamps: an internet station showed "Internet…". The cause was the 13-point floor on the lamps' printed names (`Face.printed`). `em` is 5.8% of the width, so on a 402-point iPhone the names sit on the floor while the rest of the face shrinks, and the lamps, which were offered their full width first, left the line about 20 points too few. On the Duo's inner screen nothing is floored and the line fits.
+
+Now the lamps stay beside the line only when the widest line the dial can show fits beside them at full size; otherwise they go on a line of their own under the frequency. The widest line is taken from `Radio.subtitleLines` (the words "Paused", "Static", "No signal" and "Tuning in", "Internet radio", and each station's town, each once), not from the line on show, so the window keeps its height while the radio tunes in and between stations. It changes only when a station with a longer town is added or removed. `display` reads the same words, and a test checks that every line it gives switched on is in the list. The layout is in `DialView.lineAndLamps`.
+
+Seen on the simulators with three made-up internet stations: on the iPhone the lamps sit under the frequency and "Internet radio" shows in full, off, tuning in and playing, with the lamps in the same place each time (`docs/check/96-iphone-line.png`). The Duo held half open came out pixel for pixel the same as before the change. RadioCore: 261 tests pass (3 new). App: 22 pass; one run right after installing the new build failed with no test named, and the three runs after it passed.
 
 ## What has not been verified
 

@@ -168,6 +168,36 @@ private let shut = PoseInput(screen: .outer, landscape: false, angle: 0, status:
     #expect(radio.display(playback: .playing).subtitle == "No signal")   // book shows the station, as flex does
 }
 
+@Test func subtitleLinesAreTheTuningWordsInternetRadioAndEachTownOnce() {
+    let jazz = Station.internet(named: "Jazz", frequency: 89.7, stream: URL(string: "https://example.com/jazz")!)
+    let twin = Station(callSign: "KTWN", name: "Twin", licenceCity: "KSEA City", frequency: 104.1,
+                       streamURL: URL(string: "https://example.com/KTWN")!)
+    let lines = Radio(stations: [station("KSEA", 98.0), jazz, twin, station("KPDX", 92.1)]).subtitleLines
+    #expect(Set(lines) == ["Paused", "Static", "No signal", "Tuning in", "Internet radio", "KSEA City", "KPDX City"])
+    #expect(lines.count == Set(lines).count)   // a town two stations share is listed once
+}
+
+@Test func subtitleLinesHoldInternetRadioBeforeAnyStationIsAdded() {
+    // So the face is laid out for an internet station before the first one is added.
+    #expect(Radio(stations: []).subtitleLines == ["Paused", "Static", "No signal", "Tuning in", "Internet radio"])
+}
+
+@Test func everySubtitleTheDisplayGivesSwitchedOnIsAmongTheSubtitleLines() {
+    var radio = Radio(stations: stations)
+    radio.togglePower()
+    var shown = [radio.display(playback: .connecting).subtitle, radio.display(playback: .playing).subtitle]
+    radio.setSuspended(true)
+    shown.append(radio.display(playback: .idle).subtitle)
+    radio.setSuspended(false)
+    radio.tune(toPosition: (120 - 70) / 80)
+    shown.append(radio.display(playback: .idle).subtitle)
+    radio.tune(toPosition: (110 - 70) / 80)
+    radio.markDead("KSEA")
+    shown.append(radio.display(playback: .idle).subtitle)
+    #expect(shown == ["Tuning in", "KSEA City", "Paused", "Static", "No signal"])
+    for line in shown { #expect(radio.subtitleLines.contains(line)) }
+}
+
 @Test func noStationsIsStaticOnly() {
     var radio = Radio(stations: [])
     radio.togglePower()

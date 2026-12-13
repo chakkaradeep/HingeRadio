@@ -249,6 +249,20 @@ public struct Radio: Sendable {
         }
     }
 
+    /// The line under the name in each state that is not a station's own town.
+    static let pausedLine = "Paused", staticLine = "Static", noSignalLine = "No signal",
+               tuningInLine = "Tuning in"
+
+    /// Every line the face can show under the name while switched on, now or once any station is
+    /// added: the words for paused, static, no signal and tuning in, "Internet radio", and each
+    /// station's town, each once. A face lays itself out for the widest of them, so nothing moves
+    /// as the radio tunes from one to the next.
+    public var subtitleLines: [String] {
+        var lines = [Self.pausedLine, Self.staticLine, Self.noSignalLine, Self.tuningInLine, Station.internetPlace]
+        for place in stations.map(\.place) where !lines.contains(place) { lines.append(place) }
+        return lines
+    }
+
     public func display(playback: Playback) -> Display {
         // With no stations, on or off, the face says how to get one.
         guard hasStations else {
@@ -259,16 +273,16 @@ public struct Radio: Sendable {
         // Switched on but suspended: held while an interruption has the sound. Nothing plays, so
         // the line says so rather than "Tuning in".
         if isSuspended {
-            return Display(title: tuning.candidate?.shownName ?? "· · ·", subtitle: "Paused", lamp: .off, bars: 0)
+            return Display(title: tuning.candidate?.shownName ?? "· · ·", subtitle: Self.pausedLine, lamp: .off, bars: 0)
         }
         guard let candidate = tuning.candidate else {
-            return Display(title: "· · ·", subtitle: "Static", lamp: .off, bars: 0)
+            return Display(title: "· · ·", subtitle: Self.staticLine, lamp: .off, bars: 0)
         }
         if dead.contains(candidate.callSign) {
-            return Display(title: candidate.shownName, subtitle: "No signal", lamp: .off, bars: 0)
+            return Display(title: candidate.shownName, subtitle: Self.noSignalLine, lamp: .off, bars: 0)
         }
         if playback != .playing {
-            return Display(title: candidate.shownName, subtitle: "Tuning in", lamp: .seeking, bars: 0)
+            return Display(title: candidate.shownName, subtitle: Self.tuningInLine, lamp: .seeking, bars: 0)
         }
         return Display(title: candidate.shownName, subtitle: candidate.place, lamp: .locked,
                        bars: max(1, Int((tuning.strength * 5).rounded())))

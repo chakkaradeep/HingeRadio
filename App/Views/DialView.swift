@@ -59,7 +59,7 @@ struct DialView: View {
     // MARK: - Window
 
     /// Two rows that share no column width. Row one: the station name, then the frequency.
-    /// Row two: the line under the name, then the three lamps. VoiceOver reads the name, the line,
+    /// Row two: the line under the name, then the three lamps (see `lineAndLamps`). VoiceOver reads the name, the line,
     /// the frequency, then the lamps. So the name competes only with the
     /// frequency, however wide the lamps are. Switched off, the name and the line are empty (the
     /// unlit power lamp says it), and with no stations too (the glass says so), and keep their
@@ -94,23 +94,51 @@ struct DialView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilitySortPriority(2)
             }
-            HStack(spacing: 0.8 * em) {
-                Text(subtitle.isEmpty ? " " : subtitle)
-                    .font(.system(size: 0.74 * em))
-                    .foregroundStyle(Face.muted)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityHidden(subtitle.isEmpty)
-                    .accessibilitySortPriority(3)
-                Lamps(powerOn: on, display: display, muting: model.muting,
-                      lampSize: 0.42 * em, glow: 0.3 * em, labelSize: printed, spacing: 0.7 * em)
-                    .frame(height: 0.74 * em * 1.2)
-                    // The lamps are offered their full width first; the line under the name gives way.
-                    .layoutPriority(1)
-                    .accessibilitySortPriority(1)
-            }
+            lineAndLamps(subtitle, on: on, display: display, printed: printed)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// Row two. The three lamps sit beside the line under the name when the widest line this dial
+    /// can show (`Radio.subtitleLines`: the tuning words, "Internet radio" and each station's
+    /// town) fits beside them at their full size, as on the iPhone Duo. Otherwise they go on a
+    /// line of their own under the frequency, as on an iPhone, where the 13-point floor on their
+    /// printed names makes them wide for the face. The choice is made from the lines the dial could
+    /// show, not the one it shows, so the window keeps its height as the radio tunes in or moves
+    /// between stations; it changes only when a station with a longer town is added or removed.
+    /// Either way the whole line shows: it is never cut short beside the lamps.
+    private func lineAndLamps(_ subtitle: String, on: Bool, display: Display, printed: CGFloat) -> some View {
+        let line = lineText(subtitle.isEmpty ? " " : subtitle)
+            .accessibilityHidden(subtitle.isEmpty)
+            .accessibilitySortPriority(3)
+        let lamps = Lamps(powerOn: on, display: display, muting: model.muting,
+                          lampSize: 0.42 * em, glow: 0.3 * em, labelSize: printed, spacing: 0.7 * em)
+            .frame(height: 0.74 * em * 1.2)
+            .accessibilitySortPriority(1)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0.8 * em) {
+                ZStack(alignment: .leading) {
+                    // Unseen, the widest line this dial can show holds the room for it.
+                    ForEach(model.radio.subtitleLines, id: \.self) { lineText($0).hidden().accessibilityHidden(true) }
+                    line
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                lamps.fixedSize()
+            }
+            VStack(alignment: .trailing, spacing: 0.1 * em) {
+                line.frame(maxWidth: .infinity, alignment: .leading)
+                lamps
+            }
+        }
+    }
+
+    /// The line under the name as printed: a town, "Internet radio" or a tuning word. It only
+    /// shrinks, a little, if a town is wider than the whole window.
+    private func lineText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 0.74 * em))
+            .foregroundStyle(Face.muted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }
